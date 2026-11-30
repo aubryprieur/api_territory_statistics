@@ -51,12 +51,14 @@ jobs:
         with:
           python-version-file: .python-version
           cache: pip
-          cache-dependency-path: requirements.txt
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
 
       - name: Check dependency conflicts
         run: pip check
@@ -85,3 +87,6 @@ jobs:
       # Bloquant : toute modification de app/models.py doit être accompagnée de sa migration.
       - name: Models match migrated schema (alembic check)
         run: alembic check
+
+      - name: Tests
+        run: pytest
