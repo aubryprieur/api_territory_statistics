@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["**"]
+  pull_request:
+    branches: [main]
+
+# Un nouveau push annule le run en cours de la même branche (ou PR),
+# sans toucher aux autres branches.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Valeurs factices : create_engine est paresseux, aucune connexion n'est ouverte.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      SECRET_KEY: ci-not-a-secret
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Check dependency conflicts
+        run: pip check
+
+      - name: Compile sources (syntax check)
+        run: python -m compileall -q app alembic scripts
+
+      - name: Smoke import of the app
+        run: python -c "import app.main; print('app.main importée :', len(app.main.app.routes), 'routes')"
+
+      - name: Alembic has a single head
+        run: |
+          heads=$(alembic heads | grep -c '(head)')
+          alembic heads
+          if [ "$heads" -ne 1 ]; then
+            echo "::error::Alembic a $heads têtes de migration (attendu : 1). Fusionner avec 'alembic merge heads'."
+            exit 1
+          fi
