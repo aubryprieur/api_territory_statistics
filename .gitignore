@@ -7,3 +7,5 @@ data/
 *.csv
 *.CSV
 scripts/benchmark_endpoints.sh
+# Permissions Claude Code propres à chaque poste (.claude/settings.json, lui, est versionné)
+.claude/settings.local.json
