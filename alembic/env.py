@@ -21,9 +21,12 @@ DATABASE_URL = os.environ.get("DATABASE_URL")
 if not DATABASE_URL:
     raise ValueError("La variable d'environnement DATABASE_URL n'est pas définie")
 
-# Correction pour Heroku PostgreSQL
+# Heroku fournit postgres:// ; on force explicitement le driver psycopg2, comme app/database.py
+# (SQLAlchemy >= 2.1 utilise psycopg v3, non installé, par défaut pour postgresql://)
 if DATABASE_URL.startswith("postgres://"):
-    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg2://", 1)
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 
 # Remplacer dynamiquement la chaîne de connexion si DATABASE_URL est défini
 if DATABASE_URL:
