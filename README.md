@@ -34,7 +34,12 @@ uvicorn app.main:app --reload        # http://127.0.0.1:8000/docs
 ```
 
 Les tables sont vides : les données s'importent avec les scripts `scripts/import_<theme>.py` depuis `data/`
-(non versionné). Lancer d'abord avec `--dry-run` quand le script le propose.
+(non versionné). Lancer d'abord avec `--dry-run` quand le script le propose. Les scripts ont besoin de
+dépendances en plus de l'API (pyarrow, openpyxl, xlrd, pyproj, scipy, shapely, ijson), non installées sur Heroku :
+
+```bash
+pip install -r requirements-scripts.txt
+```
 
 ### Variables d'environnement
 

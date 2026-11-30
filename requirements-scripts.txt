@@ -1,0 +1,15 @@
+# Dépendances des scripts d'import (scripts/), non installées sur Heroku, qui lit requirements.txt.
+# pip install -r requirements-scripts.txt   (inclut requirements.txt : pandas, numpy, psycopg2, sqlalchemy…)
+# Versions figées et vérifiées avec les dry-runs des scripts ; une mise à jour par PR.
+-r requirements.txt
+
+# Moteurs de lecture utilisés implicitement par pandas
+pyarrow==26.0.1   # read_parquet (scripts *_by_territory, IRIS)
+openpyxl==3.1.5   # read_excel sur .xlsx
+xlrd==2.0.2       # read_excel sur .xls (tax_households, health, import_iris_*)
+
+# Bibliothèques importées directement
+pyproj==3.8.0     # import_equipment_points : coordonnées BPE (Lambert, EPSG par ligne) → WGS 84
+scipy==1.18.1     # import_equipment_by_territory : plus proches voisins (cKDTree)
+shapely==2.2.0    # build_iris_geometries
+ijson==3.6.0      # build_iris_geometries : lecture en flux d'un gros GeoJSON
