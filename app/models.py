@@ -1,20 +1,20 @@
-from sqlalchemy import Column, Integer, String, Text, Float, DateTime, Boolean, func, Index, UniqueConstraint
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy import Column, Integer, SmallInteger, String, Text, Float, DateTime, Boolean, func, Index, UniqueConstraint
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, REAL
 from app.database import Base
 
 class User(Base):
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, index=True)
-    username = Column(String, unique=True, index=True)
-    email = Column(String, unique=True, index=True)
-    hashed_password = Column(String)
+    username = Column(String, unique=True, index=True, nullable=False)
+    email = Column(String, unique=True, index=True, nullable=False)
+    hashed_password = Column(String, nullable=False)
     is_active = Column(Boolean, default=True)
 
 class Birth(Base):
     __tablename__ = "births"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     geo = Column(String, nullable=False)
     geo_object = Column(String, nullable=False)
     time_period = Column(Integer, nullable=False)
@@ -47,22 +47,24 @@ class Family(Base):
 class GeoCode(Base):
     __tablename__ = "geo_codes"
 
-    codgeo = Column(String(10), primary_key=True, index=True)  # Code commune
+    codgeo = Column(String(10), primary_key=True)  # Code commune
     libgeo = Column(String, nullable=False)  # Nom de la commune
     epci = Column(String(20), nullable=True)  # Code EPCI
     libepci = Column(String, nullable=True)  # Nom de l'EPCI
-    dep = Column(String(5), nullable=False)  # Département
-    reg = Column(String(5), nullable=False)  # Région
+    dep = Column(String(10), nullable=False)  # Département
+    reg = Column(String(10), nullable=False)  # Région
 
 class Schooling(Base):
     __tablename__ = "schooling"
+    # Table partitionnée par année (PARTITION BY LIST (year)) : partitions schooling_<année>
+    # créées en SQL brut, exclues de `alembic check` dans alembic/env.py.
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    geo_code = Column(String(10), nullable=False, index=True)
-    year = Column(Integer, nullable=False, index=True)
-    age = Column(String(3), nullable=False)  # Adapté à 3 caractères
-    sex = Column(String(1), nullable=False)
-    education_status = Column(String(1), nullable=True)
+    geo_code = Column(Text, nullable=False)
+    year = Column(Integer, nullable=False)
+    age = Column(Text, nullable=False)
+    sex = Column(Text, nullable=False)
+    education_status = Column(Text, nullable=False)
     number = Column(Float, nullable=False)
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
@@ -77,6 +79,10 @@ class SchoolingSummary(Base):
     schooled_2y = Column(Float, nullable=False, default=0)
     total_3_5y = Column(Float, nullable=False, default=0)
     schooled_3_5y = Column(Float, nullable=False, default=0)
+
+    __table_args__ = (
+        Index('ix_schooling_summary_year', 'year'),
+    )
 
 class FamilyByTerritory(Base):
     """Familles RP INSEE (DS_RP_FAMILLE_COMP) à toutes les échelles — voir migration b4d6f8a0c2e3."""
@@ -380,6 +386,10 @@ class PublicSafety(Base):
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
+    __table_args__ = (
+        Index('ix_public_safety_territory_year', 'territory_type', 'territory_code', 'year'),
+    )
+
 class Employment(Base):
     __tablename__ = "employment"
 
@@ -398,6 +408,10 @@ class Employment(Base):
     # Métadonnées
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
+
+    __table_args__ = (
+        Index('ix_employment_geo_year', 'geo_code', 'year'),
+    )
 
 class Historical(Base):
     __tablename__ = "historical"
@@ -1411,6 +1425,10 @@ class EquipmentPoint(Base):
     qpv = Column(Boolean)
     quality = Column(String(2))
 
+    __table_args__ = (
+        Index('ix_equipment_points_lat_lon', 'lat', 'lon'),
+    )
+
 
 class DelinquencyByTerritory(Base):
     """Crimes et délits enregistrés (SSMSI, 2016-2025) — voir migration f2b4d6e8a0c1."""
@@ -1593,6 +1611,11 @@ class IrisGeometry(Base):
     label_lat = Column(Float)
     geometry = Column(Text, nullable=False)           # GeoJSON (Polygon / MultiPolygon)
 
+    __table_args__ = (
+        Index('ix_iris_geometries_com_parent', 'com_parent'),
+        Index('ix_iris_geometries_com_code', 'com_code'),
+    )
+
 
 class IrisIndicator(Base):
     """Indicateurs IRIS hors recensement (Filosofi, C2S, RPLS, DEFM), format long — migration a2c4e6f8b0d1."""
@@ -1605,6 +1628,10 @@ class IrisIndicator(Base):
     value = Column(Float)
     count = Column(Float)
     total = Column(Float)
+
+    __table_args__ = (
+        Index('ix_iris_indicators_indicator_code', 'indicator', 'geo_code'),
+    )
 
 
 class FragilitiesByTerritory(Base):
@@ -1741,9 +1768,13 @@ class GridFilosofi1km(Base):
     idcar = Column(String(40), primary_key=True)
     x = Column(Integer, nullable=False)
     y = Column(Integer, nullable=False)
-    imputed = Column(Integer)
+    imputed = Column(SmallInteger)
     communes = Column(ARRAY(String(5)), nullable=False)
+
+    __table_args__ = (
+        Index('ix_grid_filosofi_1km_communes', 'communes', postgresql_using='gin'),
+    )
 
 
 for _m in ['ind', 'men', 'men_pauv', 'men_fmp', 'log_soc', 'ind_snv', 'ind_0_3', 'ind_80p']:
-    setattr(GridFilosofi1km, _m, Column(_m, Float))
+    setattr(GridFilosofi1km, _m, Column(_m, REAL))

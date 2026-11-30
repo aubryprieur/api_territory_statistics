@@ -1,4 +1,5 @@
 import os
+import re
 from logging.config import fileConfig
 import logging
 from sqlalchemy import create_engine, pool
@@ -34,6 +35,16 @@ if not Base.metadata.tables:
 
 target_metadata = Base.metadata
 
+# Partitions de la table schooling (PARTITION BY LIST (year)), créées en SQL brut :
+# elles n'ont pas de modèle, on les ignore dans `alembic check` / autogenerate.
+PARTITION_TABLE = re.compile(r"^schooling_\d{4}$")
+
+
+def include_object(obj, name, type_, reflected, compare_to):
+    if type_ == "table" and reflected and compare_to is None and PARTITION_TABLE.match(name or ""):
+        return False
+    return True
+
 
 def log_migration_step(step: str) -> None:
     """Log des étapes des migrations"""
@@ -48,6 +59,7 @@ def run_migrations_offline() -> None:
     context.configure(
         url=url,
         target_metadata=target_metadata,
+        include_object=include_object,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
     )
@@ -66,7 +78,11 @@ def run_migrations_online() -> None:
     connectable = create_engine(DATABASE_URL, poolclass=pool.NullPool)
 
     with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
+        context.configure(
+            connection=connection,
+            target_metadata=target_metadata,
+            include_object=include_object,
+        )
 
         with context.begin_transaction():
             context.run_migrations()

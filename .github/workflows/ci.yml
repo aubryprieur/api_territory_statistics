@@ -82,9 +82,6 @@ jobs:
       - name: Migrations are at head
         run: alembic current | grep -q '(head)'
 
-      # Non bloquant tant que les écarts existants entre app/models.py et les migrations
-      # ne sont pas résorbés (table populations jamais migrée, types, index, nullable…).
-      # Passer à bloquant (retirer continue-on-error) une fois `alembic check` vert.
-      - name: Models match migrated schema (alembic check, non bloquant)
-        continue-on-error: true
+      # Bloquant : toute modification de app/models.py doit être accompagnée de sa migration.
+      - name: Models match migrated schema (alembic check)
         run: alembic check
