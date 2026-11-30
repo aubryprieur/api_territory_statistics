@@ -1,6 +1,4 @@
-from sqlalchemy.orm import Session
-from sqlalchemy import func, and_
-from typing import Dict, List, Optional
+from sqlalchemy import func
 from app.database import SessionLocal
 from app.models import FamilyEmployment, GeoCode
 

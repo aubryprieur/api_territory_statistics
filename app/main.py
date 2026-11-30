@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 from fastapi.responses import JSONResponse
 
 # 2. Imports pour le rate limiting (avant utilisation)
-from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi import Limiter
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
@@ -67,20 +67,18 @@ from .routers.iris_activity import router as iris_activity_router
 from .routers.iris_map import router as iris_map_router
 from .routers.grid_map import router as grid_map_router
 
-from app.models import Birth  # Uniquement le modèle SQLAlchemy
 
-from app.schemas import BirthSchema, FamilySchema
+from app.schemas import BirthSchema
 from app.schemas import (
     Population, HistoricalData, PopulationChildrenRate, PopulationChildrenEPCI,
     PopulationChildrenDepartment, PopulationChildrenRegion, PopulationChildrenFrance,
-    Revenue, Childcare, PublicSafetyResponse,
-    EmploymentResponse, SchoolingResponse, SchoolingData,
-    FamilyEmploymentResponse, FamilyEmploymentDistribution
+    PublicSafetyResponse,
+    EmploymentResponse, SchoolingResponse, FamilyEmploymentResponse
 )
 
 from app.database import get_db
 from app.security import (
-    Token, User, authenticate_user, create_access_token,
+    Token, authenticate_user, create_access_token,
     get_current_user, ACCESS_TOKEN_EXPIRE_MINUTES
 )
 
@@ -510,7 +508,6 @@ async def get_france_median_revenues(request: Request):
     return revenue_service.get_median_revenues_france()
 
 import logging
-from fastapi import Query
 # Niveau de logs : INFO par défaut, DEBUG ponctuellement via `heroku config:set LOG_LEVEL=DEBUG`
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO").upper())
 

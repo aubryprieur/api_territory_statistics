@@ -1,6 +1,5 @@
-from sqlalchemy.orm import Session
-from sqlalchemy import func, and_, or_, desc
-from typing import Dict, Optional, List, Any
+from sqlalchemy import func, desc
+from typing import List
 from app.database import SessionLocal
 from app.models import Childcare, GeoCode
 

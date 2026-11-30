@@ -2,7 +2,6 @@ import sys
 import os
 import pandas as pd
 import psycopg2
-from sqlalchemy import text
 from pathlib import Path
 import logging
 import traceback

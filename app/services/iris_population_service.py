@@ -104,7 +104,7 @@ class IrisPopulationService:
         resolved_year = self._resolve_year(year)
         db = SessionLocal()
         try:
-            sql = text(f"""
+            sql = text("""
                 SELECT ip.iris_code, ip.com_code, ip.iris_name, ip.dep_code, ip.reg_code, ip.year,
                        ip.pop, ip.pop_0_2, ip.pop_3_5, ip.pop_6_10, ip.pop_11_17,
                        ip.pop_18_24, ip.pop_25_39, ip.pop_40_54, ip.pop_55_64,

@@ -1,22 +1,19 @@
 from fastapi import APIRouter, Depends, Request, Query
-from typing import List, Dict
 from app.security import get_current_user
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
 # Importer les schémas
-from app.schemas import EPCICommunesChildcareResponse, CommuneChildcareRate
-from app.schemas import EPCICommunesRevenueResponse, CommuneRevenueData
-from app.schemas import EPCICommunesSchoolingResponse, CommuneSchoolingRate
-from app.schemas import EPCICoupleWithChildrenResponse, CommuneFamilyData
-from app.schemas import EPCISingleParentResponse, CommuneSingleParentData
-from app.schemas import EPCILargeFamiliesResponse, CommuneLargeFamilyData
-from app.schemas import EPCIFamilyEmploymentResponse, CommuneFamilyEmploymentData
-from app.schemas import EPCICommunesEmploymentResponse, CommuneEmploymentRates
-from app.schemas import EPCIDomesticViolenceResponse, CommuneDomesticViolenceData
-from app.schemas import EPCIPopulationResponse, AgePopulationData, GenderRatio, CommunePopulationInfo
+from app.schemas import EPCICommunesSchoolingResponse
+from app.schemas import EPCICoupleWithChildrenResponse
+from app.schemas import EPCISingleParentResponse
+from app.schemas import EPCILargeFamiliesResponse
+from app.schemas import EPCIFamilyEmploymentResponse
+from app.schemas import EPCICommunesEmploymentResponse
+from app.schemas import EPCIDomesticViolenceResponse
+from app.schemas import EPCIPopulationResponse
 from app.schemas import EPCIHistoricalPopulationResponse
-from app.schemas import EPCICommunesBirthsResponse, CommuneBirthData
+from app.schemas import EPCICommunesBirthsResponse
 
 # Importer vos services
 from app.services.population_service import PopulationService

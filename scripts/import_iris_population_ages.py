@@ -13,7 +13,6 @@ import logging
 import os
 import sys
 
-import pandas as pd
 import pyarrow.parquet as pq
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

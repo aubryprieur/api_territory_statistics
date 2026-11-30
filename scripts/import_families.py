@@ -3,7 +3,6 @@ import os
 import pandas as pd
 import logging
 from sqlalchemy.orm import Session
-from sqlalchemy import exists
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

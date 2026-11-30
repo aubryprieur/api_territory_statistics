@@ -2,3 +2,13 @@
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra"
+
+# Contrôle statique minimal : erreurs de syntaxe (E9) et Pyflakes (F : noms non définis,
+# imports et variables inutilisés). Pas de règles de style ni de reformatage pour l'instant.
+[tool.ruff]
+target-version = "py312"
+# Migrations déjà déployées : on ne les modifie pas pour des imports inutilisés.
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E9", "F"]

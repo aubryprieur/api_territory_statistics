@@ -1,7 +1,6 @@
 import sys
 import os
 import pandas as pd
-from sqlalchemy.orm import Session
 from sqlalchemy import text
 from dotenv import load_dotenv
 import logging

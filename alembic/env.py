@@ -5,7 +5,7 @@ import logging
 from sqlalchemy import create_engine, pool
 from alembic import context
 from app.database import Base
-from app.models import Birth, Family, GeoCode, Population  # Ajoute tous les modèles
+import app.models  # noqa: F401 — enregistre tous les modèles dans Base.metadata (requis par autogenerate et alembic check)
 from dotenv import load_dotenv
 
 # Charger les variables d'environnement depuis .env

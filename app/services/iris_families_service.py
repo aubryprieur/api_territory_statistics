@@ -107,7 +107,7 @@ class IrisFamiliesService:
         resolved_year = self._resolve_year(year)
         db = SessionLocal()
         try:
-            sql = text(f"""
+            sql = text("""
                 SELECT if.iris_code, if.com_code, if.iris_name, if.dep_code, if.reg_code, if.year,
                        if.pop_15p, if.pop_15_24, if.pop_25_54, if.pop_55_79, if.pop_80p,
                        if.pop_15p_alone, if.pop_15_24_alone, if.pop_25_54_alone,

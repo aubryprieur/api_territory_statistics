@@ -14,14 +14,13 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 logger = logging.getLogger(__name__)
 
 # Import des modules app (load_dotenv est déjà appelé par app.database)
-from app.database import engine, Base, SessionLocal
+from app.database import engine, SessionLocal
 from app.models import Historical
 
 def clean_database():
     """Nettoie la table historical"""
     try:
         with engine.connect() as conn:
-            metadata = sa.MetaData()
             # Vérifier si la table existe
             inspector = sa.inspect(engine)
             if 'historical' in inspector.get_table_names():
@@ -37,7 +36,7 @@ def clean_database():
 def create_historical_table():
     """Crée la table historical avec SQLAlchemy"""
     try:
-        with engine.connect() as conn:
+        with engine.connect():
             logger.info("🔧 Création de la table historical...")
 
             # Création de la table en utilisant le modèle SQLAlchemy
