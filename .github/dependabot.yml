@@ -12,6 +12,16 @@ updates:
       prefix: "deps"
     labels:
       - dependencies
+    groups:
+      # fastapi impose une version minimale de starlette (épinglé à part) : on les monte ensemble.
+      fastapi-starlette:
+        patterns:
+          - "fastapi"
+          - "starlette"
+    ignore:
+      # passlib 1.7.4 (non maintenu) est incompatible avec bcrypt >= 4.1 : le hash des mots de passe
+      # lève « password cannot be longer than 72 bytes ». À retirer quand passlib sera remplacé.
+      - dependency-name: "bcrypt"
 
   - package-ecosystem: github-actions
     directory: /
