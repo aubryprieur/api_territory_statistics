@@ -11,7 +11,7 @@ Lecture en flux (ijson) pour ne pas charger le fichier en mémoire ; simplificat
 à ~10 m, suffisante pour une carte à l'échelle d'une commune. Les arrondissements de Paris, Lyon et Marseille
 gardent leur code (com_code = 75101…) et le code de la commune entière (com_parent = 75056…).
 
-Nécessite : pip install ijson shapely (une fois, hors venv de l'API si besoin). Le fichier produit est ensuite
+Nécessite : pip install -r requirements-scripts.txt (ijson, shapely). Le fichier produit est ensuite
 importé par scripts/import_iris_geometries.py, qui n'a besoin que de pandas / psycopg2.
 
 Usage :

@@ -42,6 +42,7 @@ DATABASE_URL=<base-locale> alembic check            # modèles == schéma migré
 DATABASE_URL=<base-locale> pytest                   # tous les tests
 DATABASE_URL=<base-locale> pytest tests/test_smoke.py::test_docs_page   # un seul test
 pip-audit -r requirements.txt                       # audit des dépendances
+pip install -r requirements-scripts.txt             # dépendances des scripts d'import (hors Heroku)
 python scripts/import_<theme>.py --dry-run          # puis sans --dry-run
 python scripts/set_user_password.py                 # mot de passe saisi via getpass
 ```
