@@ -17,6 +17,22 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions : [
 
 ## [Non publié]
 
+## [1.0.1] - 2026-11-30
+
+Correctif : aucun changement de contrat de l'API.
+
+### Modifié
+- Dépendances : SQLAlchemy 2.0.49 → 2.1.9, passlib 1.7.4 → 1.9.5 (hash bcrypt existants toujours valides),
+  pandas 3.0.2 → 3.1.1, uvicorn 0.46.0 → 0.54.0, python-dotenv 1.2.2 → 1.2.4.
+- Flux git : `develop` intègre, `main` = production ; PR vers `main` uniquement depuis `develop` ou `hotfix/*`
+  (job CI `source-branch`) ; Dependabot cible `develop`.
+
+### Corrigé
+- Alembic force le driver psycopg2 : avec SQLAlchemy 2.1, `postgresql://` sélectionnait psycopg v3 (non installé)
+  et `alembic upgrade head` aurait échoué en phase release Heroku.
+- Dépendances des scripts d'import déclarées dans `requirements-scripts.txt` (pyarrow, openpyxl, xlrd, pyproj,
+  scipy, shapely, ijson), hors Heroku.
+
 ## [1.0.0] - 2026-11-30
 
 Première version officielle. Elle formalise l'API déjà en production.
