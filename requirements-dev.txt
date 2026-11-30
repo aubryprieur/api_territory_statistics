@@ -1,0 +1,5 @@
+# Dépendances de développement et de CI (non installées sur Heroku, qui lit requirements.txt).
+-r requirements.txt
+
+pytest==9.2.0
+httpx==0.29.0  # requis par fastapi.testclient.TestClient
