@@ -74,14 +74,22 @@ alembic check                             # modèles == schéma migré
 pip-audit -r requirements.txt             # vulnérabilités des dépendances
 ```
 
-La CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) tourne sur chaque push et chaque PR vers `main` :
-installation et `pip check`, `pip-audit`, ruff, compilation, import de l'app, tête Alembic unique,
-migrations sur une base PostgreSQL vierge, `alembic check`, puis `pytest`.
+La CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) tourne sur chaque PR vers `main` ou `develop` et
+sur chaque push sur ces deux branches : installation et `pip check`, `pip-audit`, ruff, compilation, import de
+l'app, tête Alembic unique, migrations sur une base PostgreSQL vierge, `alembic check`, puis `pytest`.
+Sur une PR vers `main`, le job `source-branch` vérifie en plus qu'elle vient de `develop` ou de `hotfix/*`.
 
 ## Contribuer
 
-- `main` = production : protégée, modifiable uniquement par PR avec la CI `checks` verte et la branche à jour.
-- Une branche par sujet, préfixée : `feat/`, `fix/`, `perf/`, `chore/`, `ci/`.
+- `main` = production, toujours fonctionnelle : modifiable uniquement par PR depuis `develop` (release) ou
+  `hotfix/*`, avec les checks `checks` et `source-branch` verts, en merge commit.
+- `develop` = intégration (branche par défaut) : modifiable uniquement par PR avec `checks` vert.
+- Une branche par sujet, créée depuis `develop` à jour et fusionnée dans `develop` par PR :
+  `feat/` (fonctionnalité), `fix/` (correction), `doc/` (documentation), `perf/`, `ci/`, `chore/`.
+  ```bash
+  git switch develop && git pull --ff-only && git switch -c feat/mon-sujet
+  ```
+- Correctif urgent en production : `hotfix/…` depuis `main`, PR vers `main`, puis PR `main` → `develop`.
 - Nouvelle table ou colonne : modifier `app/models.py` **et** écrire une nouvelle migration dans `alembic/versions/`
   (ne jamais modifier une migration déjà déployée) ; `alembic check` échoue sinon.
 - Dépendances épinglées dans `requirements.txt`, une mise à jour par PR (Dependabot en propose chaque semaine).
@@ -96,10 +104,12 @@ les migrations ([`Procfile`](Procfile)) : si une migration échoue, la nouvelle 
 
 Versions [SemVer](https://semver.org/lang/fr/), source unique dans le fichier [`VERSION`](VERSION).
 
-1. Branche `chore/release-X.Y.Z` : mettre à jour `VERSION` et [CHANGELOG.md](CHANGELOG.md), PR, merge.
-2. Sur `main` à jour :
+1. Branche `chore/release-X.Y.Z` depuis `develop` : mettre à jour `VERSION` et [CHANGELOG.md](CHANGELOG.md),
+   PR vers `develop`, merge.
+2. PR `develop` → `main` intitulée « Release X.Y.Z », CI verte, merge commit (Heroku déploie).
+3. Sur `main` à jour :
    ```bash
    git tag vX.Y.Z && git push origin vX.Y.Z
    ```
-3. Le workflow [Release](.github/workflows/release.yml) relance la CI, vérifie que le tag correspond à `VERSION`
+4. Le workflow [Release](.github/workflows/release.yml) relance la CI, vérifie que le tag correspond à `VERSION`
    et crée la GitHub Release avec ses notes.

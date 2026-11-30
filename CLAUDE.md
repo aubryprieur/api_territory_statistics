@@ -63,7 +63,10 @@ python scripts/set_user_password.py                 # mot de passe saisi via get
 - Sessions : nouveau service = une session par appel, fermée dans `finally` (motif de `TerritoryStatsService`).
   Ne pas recopier `self.db = SessionLocal()` des anciens services.
 - Évolutions : dernier millésime contre un millésime ≥ 5 ans avant (`MIN_EVOLUTION_GAP`).
-- Dépendances figées, une mise à jour par PR. Branches `feat/`, `fix/`, `ci/`, `perf/`, `chore/` ; PR vers `main`, CI verte.
+- Dépendances figées, une mise à jour par PR.
+- Git : `main` = production, `develop` = intégration. Branches `feat/`, `fix/`, `doc/` (et `perf/`, `ci/`, `chore/`)
+  créées depuis `develop`, PR vers `develop`, CI verte. Seules `develop` (release) et `hotfix/*` visent `main`.
+  Claude ne commite ni ne pousse (deny dans `.claude/settings.json`) : l'utilisateur s'en charge.
 
 ## Zones à ne pas modifier sans demande explicite
 - Garde-fous de `tests/conftest.py` (base explicite et locale obligatoire).
