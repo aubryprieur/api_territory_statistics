@@ -1,11 +1,13 @@
 name: CI
 
 on:
+  # Branches longues : main (production) et develop (intégration). Les branches de sujet
+  # (feat/, fix/, doc/…) sont testées par leur PR, ce qui évite un double run push + PR.
   push:
-    branches: ["**"]
+    branches: [main, develop]
     tags-ignore: ["**"]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
   # Appelée par release.yml : une release ne part que si la CI complète passe sur le tag.
   workflow_call:
 
@@ -19,6 +21,25 @@ permissions:
   contents: read
 
 jobs:
+  # Seules develop (release) et hotfix/* (correctif urgent) peuvent viser main.
+  # Ignoré hors PR vers main (un job ignoré compte comme réussi pour un check requis).
+  source-branch:
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: PR vers main depuis develop ou hotfix/*
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          case "$HEAD_REF" in
+            develop|hotfix/*) echo "Branche source autorisée : $HEAD_REF" ;;
+            *)
+              echo "::error::Une PR vers main doit venir de develop ou de hotfix/* (reçu : $HEAD_REF). Viser develop."
+              exit 1
+              ;;
+          esac
+
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
