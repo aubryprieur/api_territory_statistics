@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["**"]
+  pull_request:
+    branches: [main]
+
+# Un nouveau push annule le run en cours de la même branche (ou PR),
+# sans toucher aux autres branches.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # Base Postgres vierge, détruite à la fin du job : les migrations y sont rejouées de zéro.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Identifiants de la base jetable ci-dessus ; SECRET_KEY factice.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      SECRET_KEY: ci-not-a-secret
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Check dependency conflicts
+        run: pip check
+
+      - name: Compile sources (syntax check)
+        run: python -m compileall -q app alembic scripts
+
+      - name: Smoke import of the app
+        run: python -c "import app.main; print('app.main importée :', len(app.main.app.routes), 'routes')"
+
+      - name: Alembic has a single head
+        run: |
+          heads=$(alembic heads | grep -c '(head)')
+          alembic heads
+          if [ "$heads" -ne 1 ]; then
+            echo "::error::Alembic a $heads têtes de migration (attendu : 1). Fusionner avec 'alembic merge heads'."
+            exit 1
+          fi
+
+      - name: Run migrations on an empty database
+        run: alembic upgrade head
+
+      - name: Migrations are at head
+        run: alembic current | grep -q '(head)'
+
+      # Non bloquant tant que les écarts existants entre app/models.py et les migrations
+      # ne sont pas résorbés (table populations jamais migrée, types, index, nullable…).
+      # Passer à bloquant (retirer continue-on-error) une fois `alembic check` vert.
+      - name: Models match migrated schema (alembic check, non bloquant)
+        continue-on-error: true
+        run: alembic check
