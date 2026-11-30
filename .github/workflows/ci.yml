@@ -6,6 +6,8 @@ on:
     tags-ignore: ["**"]
   pull_request:
     branches: [main]
+  # Appelée par release.yml : une release ne part que si la CI complète passe sur le tag.
+  workflow_call:
 
 # Un nouveau push annule le run en cours de la même branche (ou PR),
 # sans toucher aux autres branches.

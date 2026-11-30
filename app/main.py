@@ -1,5 +1,6 @@
 # 1. Imports standards et bibliothèques tierces
 import os
+from pathlib import Path
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from typing import List
@@ -96,8 +97,11 @@ HIGH_LOAD_RATE = os.environ.get("RATE_LIMIT_HIGH_LOAD", "20/minute")
 # 7. Rate limiter (stockage en mémoire, par worker)
 limiter = Limiter(key_func=get_remote_address)
 
+# Version de l'API : source unique dans le fichier VERSION à la racine (SemVer, tag git vX.Y.Z).
+APP_VERSION = (Path(__file__).resolve().parent.parent / "VERSION").read_text(encoding="utf-8").strip()
+
 # 8. Créer l'application SANS dépendance globale
-app = FastAPI(title="API Population")
+app = FastAPI(title="API Population", version=APP_VERSION)
 
 # Ajouter les routeurs à l'application
 from app.api import api_router
@@ -212,6 +216,19 @@ async def login_for_access_token(request: Request, form_data: OAuth2PasswordRequ
         data={"sub": user.username}, expires_delta=access_token_expires
     )
     return {"access_token": access_token, "token_type": "bearer"}
+
+
+@app.get(
+    "/version",
+    summary="Version de l'API",
+    description="Version déployée (fichier VERSION) et commit court, si Heroku le fournit. "
+    "Public, sans authentification.",
+)
+@limiter.limit(DEFAULT_RATE)
+async def get_version(request: Request):
+    # HEROKU_SLUG_COMMIT n'existe que si « heroku labs:enable runtime-dyno-metadata » est activé.
+    commit = os.environ.get("HEROKU_SLUG_COMMIT")
+    return {"version": APP_VERSION, "commit": commit[:7] if commit else None}
 
 # Tous les endpoints existants, mais maintenant sur le router protégé
 @protected_router.get("/")

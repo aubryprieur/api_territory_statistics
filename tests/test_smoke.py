@@ -12,6 +12,16 @@ def test_docs_page(client):
     assert client.get("/docs").status_code == 200
 
 
+def test_version_is_public_and_matches_file(client):
+    from pathlib import Path
+
+    expected = (Path(__file__).resolve().parent.parent / "VERSION").read_text(encoding="utf-8").strip()
+    r = client.get("/version")
+    assert r.status_code == 200
+    assert r.json()["version"] == expected
+    assert client.get("/openapi.json").json()["info"]["version"] == expected
+
+
 def test_protected_endpoint_requires_token(client):
     assert client.get("/").status_code == 401
 
