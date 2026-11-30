@@ -10,7 +10,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # Import des modules de base de données - La fonction load_dotenv() est déjà appelée par app.database
 from app.models import Childcare
-from app.database import SessionLocal, Base, engine
+from app.database import SessionLocal, engine
 
 # Configuration du logging
 logging.basicConfig(

@@ -1,6 +1,3 @@
-from sqlalchemy.orm import Session
-from sqlalchemy import func
-from typing import Dict, Optional, List
 from app.database import SessionLocal
 from app.models import Revenue, GeoCode
 

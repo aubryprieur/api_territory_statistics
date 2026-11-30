@@ -4,7 +4,6 @@ import pandas as pd
 import psycopg2
 import logging
 from io import StringIO
-from sqlalchemy import text
 import traceback
 
 # Ajouter le répertoire racine du projet au chemin d'importation
@@ -15,7 +14,7 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 logger = logging.getLogger(__name__)
 
 # Import des modules app (pour les opérations qui n'utilisent pas COPY)
-from app.database import engine, Base, SessionLocal
+from app.database import engine
 
 # Définition des constantes manquantes
 DATA_PATH = "data/education/schooling"
@@ -25,7 +24,6 @@ YEARS = [2017, 2018, 2019, 2020, 2021]
 CHUNK_SIZE = 50000
 
 # Récupérer les paramètres de connexion depuis app.database
-from sqlalchemy.engine.url import make_url
 db_url = engine.url  # objet URL : str() masquerait le mot de passe (SQLAlchemy 2)
 DB_CONFIG = {
     'host': db_url.host,

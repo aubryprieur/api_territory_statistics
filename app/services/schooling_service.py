@@ -1,5 +1,4 @@
 from sqlalchemy import func
-from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
 from app.database import SessionLocal
 from app.models import SchoolingSummary, GeoCode

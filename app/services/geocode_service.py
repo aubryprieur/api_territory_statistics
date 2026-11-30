@@ -1,4 +1,3 @@
-from sqlalchemy.orm import Session
 from app.database import SessionLocal
 from app.models import GeoCode
 

@@ -1,7 +1,6 @@
 import os
 import pandas as pd
 import psycopg2
-from sqlalchemy import text
 from pathlib import Path
 import logging
 import sys
@@ -19,7 +18,6 @@ logger = logging.getLogger(__name__)
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # Import des objets depuis app.database
-from app.database import engine
 from dotenv import load_dotenv
 
 # Charger les variables d'environnement

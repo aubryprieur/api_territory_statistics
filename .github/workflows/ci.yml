@@ -68,6 +68,10 @@ jobs:
       - name: Security audit of production dependencies (pip-audit)
         run: pip-audit -r requirements.txt --desc on
 
+      # Noms non définis, imports et variables inutilisés (règles dans pyproject.toml).
+      - name: Static analysis (ruff)
+        run: ruff check --output-format github app alembic scripts tests
+
       - name: Compile sources (syntax check)
         run: python -m compileall -q app alembic scripts
 

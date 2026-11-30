@@ -1,5 +1,4 @@
-from sqlalchemy.orm import Session
-from sqlalchemy import func, case, and_
+from sqlalchemy import func, case
 from app.database import SessionLocal
 from app.models import Population, GeoCode
 

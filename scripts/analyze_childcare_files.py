@@ -4,9 +4,7 @@ Script pour analyser la structure des fichiers de données de garde d'enfants.
 Exécutez-le simplement avec: python scripts/analyze_childcare_files.py
 """
 import pandas as pd
-import os
 from pathlib import Path
-import json
 
 # Configuration
 FILES_TO_ANALYZE = [

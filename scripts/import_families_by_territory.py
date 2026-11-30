@@ -20,7 +20,6 @@ import sys
 
 import pandas as pd
 import psycopg2
-from sqlalchemy.engine.url import make_url
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app.database import engine  # noqa: E402

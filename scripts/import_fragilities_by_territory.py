@@ -19,7 +19,6 @@ Usage :
     python scripts/import_fragilities_by_territory.py
 """
 import argparse
-import glob
 import io
 import logging
 import os

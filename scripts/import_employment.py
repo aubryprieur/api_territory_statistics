@@ -13,8 +13,7 @@ logger = logging.getLogger(__name__)
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # Importer les objets de base de données depuis app.database
-from app.database import SessionLocal, engine
-from app.models import Employment
+from app.database import engine
 
 def clean_float(val):
     """Nettoie les valeurs float, remplace NaN par None"""

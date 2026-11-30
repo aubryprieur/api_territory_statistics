@@ -1,6 +1,5 @@
-from sqlalchemy.orm import Session
-from sqlalchemy import func, and_
-from typing import Dict, Optional
+from sqlalchemy import func, and_, or_
+from typing import Dict
 from app.database import SessionLocal
 from app.models import PublicSafety, GeoCode, Population
 
