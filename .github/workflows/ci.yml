@@ -40,7 +40,7 @@ jobs:
     env:
       # Identifiants de la base jetable ci-dessus ; SECRET_KEY factice.
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-      SECRET_KEY: ci-not-a-secret
+      SECRET_KEY: ci-not-a-secret-but-at-least-32-bytes-long
 
     steps:
       - name: Checkout
@@ -62,6 +62,11 @@ jobs:
 
       - name: Check dependency conflicts
         run: pip check
+
+      # Bloquant : une vulnérabilité connue dans une dépendance de production fait échouer la CI.
+      # Pour ignorer temporairement une alerte sans correctif : --ignore-vuln <ID> (avec un commentaire).
+      - name: Security audit of production dependencies (pip-audit)
+        run: pip-audit -r requirements.txt --desc on
 
       - name: Compile sources (syntax check)
         run: python -m compileall -q app alembic scripts

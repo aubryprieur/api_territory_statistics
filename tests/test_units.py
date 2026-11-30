@@ -1,7 +1,7 @@
 """Tests unitaires purs (sans base de données)."""
 from datetime import timedelta
 
-from jose import jwt
+import jwt
 
 from app.security import ALGORITHM, SECRET_KEY, create_access_token, get_password_hash, verify_password
 from app.utils.laea import laea_to_wgs84

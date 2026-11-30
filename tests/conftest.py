@@ -26,7 +26,7 @@ if urlparse(_url).hostname not in LOCAL_HOSTS:
         returncode=2,
     )
 
-os.environ.setdefault("SECRET_KEY", "test-secret-key")
+os.environ.setdefault("SECRET_KEY", "test-secret-key-at-least-32-bytes-long")
 
 from fastapi.testclient import TestClient  # noqa: E402
 

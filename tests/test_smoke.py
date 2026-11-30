@@ -21,6 +21,23 @@ def test_invalid_token_rejected(client):
     assert r.status_code == 401
 
 
+def test_expired_token_rejected(client, user):
+    from datetime import timedelta
+    from app.security import create_access_token
+
+    token = create_access_token({"sub": user["username"]}, expires_delta=timedelta(seconds=-1))
+    r = client.get("/", headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 401
+
+
+def test_token_signed_with_other_key_rejected(client, user):
+    import jwt
+
+    token = jwt.encode({"sub": user["username"]}, "another-key-of-at-least-32-bytes!!", algorithm="HS256")
+    r = client.get("/", headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 401
+
+
 def test_login_with_wrong_credentials(client):
     r = client.post("/token", data={"username": "nobody", "password": "wrong"})
     assert r.status_code == 401
