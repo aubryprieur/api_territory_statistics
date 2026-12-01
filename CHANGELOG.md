@@ -17,7 +17,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions : [
 
 ## [Non publié]
 
-Aucun changement de contrat de l'API.
+## [1.0.2] - 2026-12-01
+
+Correctif : aucun changement de contrat de l'API (tests, CI et documentation uniquement).
 
 ### Ajouté
 - Filet de tests : mesure de couverture (pytest-cov), tests de caractérisation (TerritoryStatsService, population,
