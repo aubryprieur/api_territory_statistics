@@ -1,5 +1,9 @@
 {
   "permissions": {
+    "allow": [
+      "Bash(DATABASE_URL=postgresql://localhost:5432/territory_test venv/bin/python -m pytest)",
+      "Bash(DATABASE_URL=postgresql://localhost:5432/territory_test venv/bin/python -m pytest *)"
+    ],
     "deny": [
       "Bash(git commit)",
       "Bash(git commit *)",
@@ -10,6 +14,20 @@
       "Read(./.env)",
       "Read(./.env.*)",
       "Read(./.envrc)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/venv/bin/python \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/tests-lies.py",
+            "timeout": 180
+          }
+        ]
+      }
     ]
   }
 }
