@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
-"""Hook PreToolUse du sous-agent relecteur : n'autorise Bash que pour lire le dépôt avec git.
+"""Hook PreToolUse du sous-agent relecteur : lecture seule du dépôt, jamais de fichier de secrets.
 
-Commandes permises, une seule à la fois : git diff, show, log, status, merge-base, rev-parse,
-grep (remplace l'outil Grep) et ls-files (remplace l'outil Glob).
-Refusés :
-- enchaînements et redirections (; & | < > ` $ \\ retour à la ligne), options globales avant la
-  sous-commande (git -c …) ;
-- --output (écrit un fichier), --ext-diff et --show-signature (lancent un programme), --no-index
-  (lit hors du dépôt), y compris sous forme abrégée (git accepte --outp=…) ;
-- pour git grep : -O / --open-files-in-pager (lance un programme), --untracked et
-  --no-exclude-standard (lisent les fichiers ignorés, dont .env).
-Pour l'outil Read : refuse .env et ses variantes (.env.local…), sauf .env.example.
+Bash — commandes permises, une seule à la fois : git diff, show, log, status, merge-base, rev-parse,
+grep (remplace l'outil Grep) et ls-files (remplace l'outil Glob). Refusés :
+- enchaînements, redirections, substitutions (; & | < > ` $ \\ retour à la ligne), options globales
+  avant la sous-commande (git -c …) ;
+- jokers du shell hors guillemets (* ? [ {) : le shell les développe avant git (.en? → .env) ;
+- tout argument qui désigne un fichier de secrets (.env, .env.*, .envrc), y compris accolé à une
+  option (-f.env, --file=.env, HEAD:.env) ;
+- diff, show, log… : options qui écrivent, lancent un programme ou lisent un fichier choisi
+  (--output, --ext-diff, --show-signature, --no-index, --orderfile, -O, --pathspec-from-file),
+  y compris abrégées (git accepte --outp=…) ;
+- git grep : seules les options de la liste OPTIONS_GREP sont acceptées (liste blanche), ce qui
+  écarte -f/--file, -O, --untracked, --no-exclude-standard, --no-index…
+Read, Grep, Glob — refuse un chemin, un motif ou un filtre qui vise un fichier de secrets.
 
-Toute commande refusée, et toute erreur du hook lui-même, sort avec le code 2, le seul qui bloque
-la commande. Dans l'en-tête de l'agent, « || exit 2 » couvre aussi un python3 introuvable.
+Toute commande refusée, et toute erreur du hook lui-même, sort avec le code 2, le seul qui bloque.
+Dans l'en-tête de l'agent, « || exit 2 » couvre aussi un python3 introuvable.
 Testé par tests/test_hook_relecteur.py.
 """
 from __future__ import annotations
@@ -25,61 +28,117 @@ import sys
 
 SOUS_COMMANDES = ("diff", "show", "log", "status", "merge-base", "rev-parse", "grep", "ls-files")
 FORME = re.compile(r"^git [a-z-]+( [^;&|<>`$\\\n\r]*)?$")
-OPTIONS_INTERDITES = ("--output", "--ext-diff", "--no-index", "--show-signature")
-OPTIONS_INTERDITES_GREP = ("--open-files-in-pager", "--untracked", "--no-exclude-standard")
+OPTIONS_INTERDITES = (
+    "--output", "--ext-diff", "--show-signature", "--no-index", "--orderfile", "--pathspec-from-file",
+)
+OPTIONS_GREP = {
+    "-e", "--and", "--or", "--not", "--all-match", "--cached", "--column", "--count",
+    "--extended-regexp", "--files-with-matches", "--files-without-match", "--fixed-strings",
+    "--function-context", "--heading", "--break", "--ignore-case", "--invert-match", "--line-number",
+    "--name-only", "--only-matching", "--perl-regexp", "--show-function", "--word-regexp", "--full-name",
+}
+OPTIONS_GREP_COURTES = re.compile(r"^-[nilLwcvEFPhHIopWz]+$|^-[ABCm]\d*$")
+OPTIONS_GREP_AVEC_VALEUR = re.compile(r"^--(context|after-context|before-context|max-count|max-depth)=\d+$")
+SECRET = re.compile(r"(^|[=/:]|^-[A-Za-z])\.env(rc|\.[^/\s]*)?$")
 
 
 def lecture_interdite(chemin: str) -> bool:
-    """Vrai pour .env et ses variantes (.env.local, .env.production…), sauf .env.example."""
-    nom = chemin.replace("\\", "/").rsplit("/", 1)[-1]
-    return (nom == ".env" or nom.startswith(".env.")) and nom != ".env.example"
+    """Vrai si le chemin (ou l'argument) désigne .env, une variante .env.* ou .envrc."""
+    return bool(SECRET.search(chemin.replace("\\", "/").strip()))
 
 
-def _option_interdite(jeton: str, interdites: tuple[str, ...]) -> bool:
-    """Vrai si le jeton est une option interdite, entière ou abrégée (--outp=f), avec ou sans valeur."""
+def _jokers_hors_guillemets(commande: str) -> bool:
+    guillemet = None
+    for car in commande:
+        if guillemet:
+            if car == guillemet:
+                guillemet = None
+        elif car in "'\"":
+            guillemet = car
+        elif car in "*?[{":
+            return True
+    return False
+
+
+def _option_interdite(jeton: str) -> bool:
+    """Vrai si le jeton est une option interdite, entière ou abrégée (--outp=f), ou -O<fichier>."""
     nom = jeton.split("=", 1)[0]
-    return nom.startswith("--") and len(nom) > 2 and any(o.startswith(nom) for o in interdites)
+    if re.match(r"^-[^-]*O", jeton):
+        return True
+    return nom.startswith("--") and len(nom) > 2 and any(o.startswith(nom) for o in OPTIONS_INTERDITES)
+
+
+def _option_grep_permise(jeton: str) -> bool:
+    return (
+        jeton in OPTIONS_GREP
+        or bool(OPTIONS_GREP_COURTES.match(jeton))
+        or bool(OPTIONS_GREP_AVEC_VALEUR.match(jeton))
+    )
 
 
 def raison_du_refus(commande: str) -> str | None:
-    """Renvoie None si la commande est permise, sinon la raison du refus."""
+    """Renvoie None si la commande Bash est permise, sinon la raison du refus."""
     commande = commande.strip()
     if not FORME.match(commande):
         return "forme refusée (enchaînement, redirection, substitution ou option globale)"
+    if _jokers_hors_guillemets(commande):
+        return "joker du shell hors guillemets (* ? [ {)"
     jetons = shlex.split(commande)
     sous_commande = jetons[1]
     if sous_commande not in SOUS_COMMANDES:
         return f"sous-commande « {sous_commande} » non permise"
-    interdites = OPTIONS_INTERDITES + (OPTIONS_INTERDITES_GREP if sous_commande == "grep" else ())
+    apres_double_tiret = False
     for jeton in jetons[2:]:
+        if lecture_interdite(jeton):
+            return f"argument « {jeton} » : fichier de secrets"
+        if apres_double_tiret or not jeton.startswith("-"):
+            continue
         if jeton == "--":
-            break
-        if _option_interdite(jeton, interdites):
+            apres_double_tiret = True
+        elif sous_commande == "grep":
+            if not _option_grep_permise(jeton):
+                return f"option « {jeton} » hors de la liste blanche de git grep"
+        elif _option_interdite(jeton):
             return f"option « {jeton} » interdite"
-        if sous_commande == "grep" and re.match(r"^-[^-]*O", jeton):
-            return f"option « {jeton} » interdite (-O lance un programme)"
+    return None
+
+
+def raison_du_refus_outil(nom_outil: str, entree: dict) -> str | None:
+    """Read, Grep, Glob : refuse un chemin, un motif ou un filtre qui vise un fichier de secrets."""
+    # Chemins à comparer exactement ; filtres (motifs de noms) refusés dès qu'ils contiennent « .env ».
+    chemins = {"Read": ("file_path",), "Grep": ("path",), "Glob": ("path",)}[nom_outil]
+    filtres = {"Read": (), "Grep": ("glob",), "Glob": ("pattern",)}[nom_outil]
+    for champ in chemins + filtres:
+        valeur = entree.get(champ)
+        if valeur is None:
+            continue
+        if not isinstance(valeur, str):
+            raise TypeError(f"champ {champ} non textuel")
+        if lecture_interdite(valeur) or (champ in filtres and ".env" in valeur):
+            return f"{champ} « {valeur} » vise un fichier de secrets"
     return None
 
 
 def main() -> int:
     try:
         entree = json.load(sys.stdin)
-        if entree.get("tool_name") == "Read":
-            chemin = entree["tool_input"]["file_path"]
-            if not lecture_interdite(chemin):
-                return 0
-            print(f"Relecteur : lecture de {chemin!r} interdite (fichier de secrets).", file=sys.stderr)
-            return 2
-        commande = entree["tool_input"]["command"]
-        raison = raison_du_refus(commande)
+        nom_outil = entree.get("tool_name", "Bash")
+        if nom_outil in ("Read", "Grep", "Glob"):
+            raison = raison_du_refus_outil(nom_outil, entree["tool_input"])
+            cible = json.dumps(entree["tool_input"], ensure_ascii=False)
+        else:
+            cible = entree["tool_input"]["command"]
+            if not isinstance(cible, str):
+                raise TypeError("commande non textuelle")
+            raison = raison_du_refus(cible)
     except Exception as erreur:  # le hook ne doit jamais laisser passer une commande en plantant
-        print(f"Relecteur : erreur du hook ({erreur!r}), commande refusée.", file=sys.stderr)
+        print(f"Relecteur : erreur du hook ({erreur!r}), refusé.", file=sys.stderr)
         return 2
     if raison is None:
         return 0
     print(
-        f"Relecteur en lecture seule : {raison}. Permis : git {'|'.join(SOUS_COMMANDES)}, une commande "
-        f"à la fois, sans redirection ni enchaînement. Refusé : {commande!r}",
+        f"Relecteur en lecture seule : {raison}. Bash permis : git {'|'.join(SOUS_COMMANDES)}, une commande "
+        f"à la fois ; jamais .env, .env.* ni .envrc. Refusé : {cible}",
         file=sys.stderr,
     )
     return 2

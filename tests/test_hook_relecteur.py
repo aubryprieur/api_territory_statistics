@@ -76,6 +76,25 @@ def test_lectures_git_permises(commande):
         "git grep --no-exclude SECRET",
         "git log --show-signature -1",
         "git show --show-signature HEAD",
+        # Lecture détournée de .env (relecture de la PR) : -f/--file, argument ou pathspec .env
+        "git grep -f .env motif",
+        "git grep -f.env motif",
+        "git grep --file=.env motif",
+        "git grep -o -f .env",
+        "git show HEAD:.env",
+        "git diff HEAD -- .env",
+        "git log -- .envrc",
+        "git diff -O.env HEAD~1",
+        "git diff --orderfile=.env HEAD~1",
+        "git log --pathspec-from-file=liste",
+        # Jokers non protégés : le shell les développe avant git
+        "git grep -f .en? motif",
+        "git grep -f .e* motif",
+        "git grep -f .[e]nv motif",
+        "git grep -f .{e,x}nv motif",
+        # Options de git grep hors liste blanche
+        "git grep --recurse-submodules motif",
+        "git grep --textconv motif",
     ],
 )
 def test_commandes_refusees(commande):
@@ -89,15 +108,48 @@ def code_read(chemin: str) -> int:
 
 @pytest.mark.parametrize(
     "chemin",
-    ["/projet/app/main.py", "CLAUDE.md", "/projet/.env.example", "/projet/tests/test_env.py", "/projet/.envrc"],
+    ["/projet/app/main.py", "CLAUDE.md", "/projet/tests/test_env.py", "/projet/app/config.env.py"],
 )
 def test_read_permis(chemin):
     assert code_read(chemin) == 0
 
 
-@pytest.mark.parametrize("chemin", ["/projet/.env", ".env", "/projet/.env.local", "/projet/app/.env.production"])
+@pytest.mark.parametrize(
+    "chemin",
+    ["/projet/.env", ".env", "/projet/.env.local", "/projet/app/.env.production", "/projet/.envrc",
+     "/projet/.env.example"],
+)
 def test_read_env_refuse(chemin):
     assert code_read(chemin) == 2
+
+
+def code_outil(outil: str, entree_outil: dict) -> int:
+    return lancer(json.dumps({"tool_name": outil, "tool_input": entree_outil}).encode()).returncode
+
+
+@pytest.mark.parametrize(
+    "outil, entree_outil",
+    [
+        ("Grep", {"pattern": "SessionLocal", "path": "/projet/app"}),
+        ("Grep", {"pattern": "def ", "glob": "*.py"}),
+        ("Glob", {"pattern": "tests/**/*.py"}),
+    ],
+)
+def test_grep_glob_permis(outil, entree_outil):
+    assert code_outil(outil, entree_outil) == 0
+
+
+@pytest.mark.parametrize(
+    "outil, entree_outil",
+    [
+        ("Grep", {"pattern": "SECRET", "path": "/projet/.env"}),
+        ("Grep", {"pattern": "SECRET", "path": "/projet/.envrc"}),
+        ("Grep", {"pattern": "SECRET", "glob": ".env*"}),
+        ("Glob", {"pattern": "**/.env*"}),
+    ],
+)
+def test_grep_glob_env_refuse(outil, entree_outil):
+    assert code_outil(outil, entree_outil) == 2
 
 
 @pytest.mark.parametrize(

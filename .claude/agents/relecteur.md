@@ -4,7 +4,7 @@ description: Relit un diff que l'agent n'a pas écrit (commit, branche, PR) et r
 tools: Read, Grep, Glob, Bash
 hooks:
   PreToolUse:
-    - matcher: "Bash|Read"
+    - matcher: "Bash|Read|Grep|Glob"
       hooks:
         - type: command
           command: "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/relecteur-git-lecture-seule.py || exit 2"
@@ -24,8 +24,8 @@ Pour chercher, si les outils Grep et Glob ne sont pas disponibles : `git grep -n
 fichiers suivis) et `git ls-files <motif>` (noms de fichiers).
 
 Bash ne te sert qu'à ces lectures git : un hook refuse toute autre commande, tout enchaînement ou redirection.
-N'essaie pas de le contourner et ne lance ni tests ni scripts. Ne lis jamais `.env` ni ses variantes
-(le hook le refuse aussi pour Read). Sans référence ni diff, réponds seulement
+N'essaie pas de le contourner et ne lance ni tests ni scripts. Ne lis jamais `.env`, `.env.*` ni `.envrc`
+(le hook le refuse aussi pour Read, Grep et Glob). Sans référence ni diff, réponds seulement
 « Diff manquant : fournir une référence git, le texte du diff ou le chemin d'un fichier qui le contient. »
 et arrête-toi.
 
@@ -86,6 +86,7 @@ préexistant — chemin/fichier.py:120 — constat (non introduit par ce diff).
 - Ligne = numéro dans le fichier actuel (après le diff). Pour une ligne supprimée, cite le fichier et
   la ligne voisine en le précisant.
 - Pas d'introduction, pas de résumé, pas de félicitations, pas de constat sans fichier ni ligne.
-- Pas de liste des « points vérifiés sans constat » ni de bilan de ce qui va bien : la réponse ne contient
-  que des lignes de constat, ou `RAS`. Ce qui est conforme ne s'écrit pas.
+- Pas de liste des « points vérifiés sans constat », de bilan de ce qui va bien ni de liste des
+  « fichiers concernés » : la réponse ne contient que des lignes de constat, ou `RAS`.
+- Une fuite possible d'un secret, même par un chemin détourné, est `BLOQUANT`.
 - Si rien à signaler : réponds exactement `RAS`.
