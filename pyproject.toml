@@ -3,6 +3,17 @@ testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra"
 
+# Couverture (coverage.py via pytest-cov) : activée par `pytest --cov`, pas par défaut.
+# Lignes et branches du code applicatif uniquement (scripts d'import et migrations exclus).
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+precision = 1
+
 # Contrôle statique minimal : erreurs de syntaxe (E9) et Pyflakes (F : noms non définis,
 # imports et variables inutilisés). Pas de règles de style ni de reformatage pour l'instant.
 [tool.ruff]
