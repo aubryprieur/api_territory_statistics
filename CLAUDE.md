@@ -28,6 +28,9 @@ Constats et tâches ouvertes : voir `AUDIT.md`.
 - `.claude/agents/relecteur.md` : sous-agent qui relit un diff sans rien modifier (constats `fichier:ligne`, `BLOQUANT`
   ou `RAS`). Son hook `.claude/hooks/relecteur-git-lecture-seule.py` limite Bash aux lectures git et refuse `.env` ;
   testé par `tests/test_hook_relecteur.py`.
+- `.claude/hooks/tests-lies.py` : hook PostToolUse (`Edit|Write`, déclaré dans `.claude/settings.json`) qui lance
+  les tests liés au fichier modifié sur la base locale `territory_test` et renvoie à l'agent les 30 dernières lignes
+  en cas d'échec (code 2) ; testé par `tests/test_hook_tests_lies.py`.
 
 ## Architecture
 - Chaîne : endpoint (`main.py` ou `routers/`) → service instancié une fois au niveau module → modèle SQLAlchemy.
