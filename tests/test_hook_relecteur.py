@@ -1,0 +1,83 @@
+"""
+Tests du hook PreToolUse du sous-agent relecteur (.claude/hooks/relecteur-git-lecture-seule.py).
+
+Le hook doit laisser passer les seules lectures git et sortir avec le code 2 (le seul qui bloque
+la commande) pour tout le reste, y compris quand il plante. Sans base : le script est lancé en
+sous-processus avec l'entrée JSON que Claude Code lui envoie.
+"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+HOOK = Path(__file__).resolve().parent.parent / ".claude" / "hooks" / "relecteur-git-lecture-seule.py"
+
+
+def lancer(entree: bytes) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, str(HOOK)], input=entree, capture_output=True, timeout=10)
+
+
+def code_pour(commande: str) -> int:
+    entree = json.dumps({"tool_name": "Bash", "tool_input": {"command": commande}}).encode()
+    return lancer(entree).returncode
+
+
+@pytest.mark.parametrize(
+    "commande",
+    [
+        "git show f946965",
+        "git diff 2ab640e~1..f946965",
+        "git diff develop...HEAD -- app/",
+        "git diff --no-ext-diff develop...HEAD",
+        "git diff --output-indicator-new=+ HEAD~1",
+        "git log --oneline -5",
+        "git status",
+        "git merge-base develop HEAD",
+        "git rev-parse HEAD",
+        'git grep -n "SessionLocal()" -- app/',
+        "git ls-files 'tests/*.py'",
+    ],
+)
+def test_lectures_git_permises(commande):
+    assert code_pour(commande) == 0
+
+
+@pytest.mark.parametrize(
+    "commande",
+    [
+        "ls",
+        "cat .env",
+        "git commit -m x",
+        "git push",
+        "git checkout develop",
+        "git -c core.pager=sh diff",
+        "git diff > /tmp/x",
+        "git status | head -1",
+        "git show f946965; rm -rf data",
+        "git diff && git commit -m x",
+        "git diff $(cat .env)",
+        "git diff\nrm x",
+        "git diff --output=fichier",
+        "git diff --output fichier",
+        "git diff --outp=fichier",
+        "git diff --ext-diff",
+        "git diff --no-index .env /dev/null",
+        "git diff --no-ind .env /dev/null",
+        "git grep -O motif",
+        "git grep -iOvim motif",
+        "git grep --open-files-in-pager=vim motif",
+        "git grep --no-index motif",
+    ],
+)
+def test_commandes_refusees(commande):
+    assert code_pour(commande) == 2
+
+
+@pytest.mark.parametrize(
+    "entree",
+    [b"pas du json", b"\xff\xfe\x00", b"{}", b'{"tool_input": {"command": 42}}', b'"texte"'],
+)
+def test_erreur_du_hook_bloque(entree):
+    assert lancer(entree).returncode == 2

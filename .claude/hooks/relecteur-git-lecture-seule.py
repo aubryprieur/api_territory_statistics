@@ -1,32 +1,70 @@
 #!/usr/bin/env python3
-"""Hook PreToolUse du sous-agent relecteur : n'autorise Bash que pour lire l'historique git.
+"""Hook PreToolUse du sous-agent relecteur : n'autorise Bash que pour lire le dépôt avec git.
 
-Commandes permises : git diff, show, log, status, merge-base, rev-parse, une seule à la fois.
-Refusés : enchaînements et redirections (; & | < > ` $ retour à la ligne), options globales
-avant la sous-commande (git -c …), --output (écrit un fichier) et --ext-diff (lance un programme).
-Code de sortie 2 = commande bloquée, le message sur stderr est renvoyé à l'agent.
+Commandes permises, une seule à la fois : git diff, show, log, status, merge-base, rev-parse,
+grep (remplace l'outil Grep) et ls-files (remplace l'outil Glob).
+Refusés :
+- enchaînements et redirections (; & | < > ` $ \\ retour à la ligne), options globales avant la
+  sous-commande (git -c …) ;
+- --output (écrit un fichier), --ext-diff (lance un programme), --no-index (lit hors du dépôt),
+  y compris sous forme abrégée (git accepte --outp=…) ;
+- pour git grep : -O / --open-files-in-pager (lance un programme).
+
+Toute commande refusée, et toute erreur du hook lui-même, sort avec le code 2, le seul qui bloque
+la commande. Dans l'en-tête de l'agent, « || exit 2 » couvre aussi un python3 introuvable.
+Testé par tests/test_hook_relecteur.py.
 """
+from __future__ import annotations
+
 import json
 import re
+import shlex
 import sys
 
-SOUS_COMMANDES = r"(diff|show|log|status|merge-base|rev-parse)"
-PERMISE = re.compile(rf"^git {SOUS_COMMANDES}( [^;&|<>`$\\\n\r]*)?$")
-OPTIONS_INTERDITES = ("--output", "--ext-diff")
+SOUS_COMMANDES = ("diff", "show", "log", "status", "merge-base", "rev-parse", "grep", "ls-files")
+FORME = re.compile(r"^git [a-z-]+( [^;&|<>`$\\\n\r]*)?$")
+OPTIONS_INTERDITES = ("--output", "--ext-diff", "--no-index")
+OPTIONS_INTERDITES_GREP = ("--open-files-in-pager",)
+
+
+def _option_interdite(jeton: str, interdites: tuple[str, ...]) -> bool:
+    """Vrai si le jeton est une option interdite, entière ou abrégée (--outp=f), avec ou sans valeur."""
+    nom = jeton.split("=", 1)[0]
+    return nom.startswith("--") and len(nom) > 2 and any(o.startswith(nom) for o in interdites)
+
+
+def raison_du_refus(commande: str) -> str | None:
+    """Renvoie None si la commande est permise, sinon la raison du refus."""
+    commande = commande.strip()
+    if not FORME.match(commande):
+        return "forme refusée (enchaînement, redirection, substitution ou option globale)"
+    jetons = shlex.split(commande)
+    sous_commande = jetons[1]
+    if sous_commande not in SOUS_COMMANDES:
+        return f"sous-commande « {sous_commande} » non permise"
+    interdites = OPTIONS_INTERDITES + (OPTIONS_INTERDITES_GREP if sous_commande == "grep" else ())
+    for jeton in jetons[2:]:
+        if jeton == "--":
+            break
+        if _option_interdite(jeton, interdites):
+            return f"option « {jeton} » interdite"
+        if sous_commande == "grep" and re.match(r"^-[^-]*O", jeton):
+            return f"option « {jeton} » interdite (-O lance un programme)"
+    return None
 
 
 def main() -> int:
     try:
-        commande = json.load(sys.stdin).get("tool_input", {}).get("command", "").strip()
-    except (json.JSONDecodeError, AttributeError):
-        print("Relecteur : entrée du hook illisible, commande refusée.", file=sys.stderr)
+        commande = json.load(sys.stdin)["tool_input"]["command"]
+        raison = raison_du_refus(commande)
+    except Exception as erreur:  # le hook ne doit jamais laisser passer une commande en plantant
+        print(f"Relecteur : erreur du hook ({erreur!r}), commande refusée.", file=sys.stderr)
         return 2
-    if PERMISE.match(commande) and not any(opt in commande for opt in OPTIONS_INTERDITES):
+    if raison is None:
         return 0
     print(
-        "Relecteur en lecture seule : seules les commandes « git diff|show|log|status|merge-base|rev-parse » "
-        "sont permises, une à la fois, sans redirection, enchaînement, --output ni --ext-diff. "
-        f"Refusé : {commande!r}",
+        f"Relecteur en lecture seule : {raison}. Permis : git {'|'.join(SOUS_COMMANDES)}, une commande "
+        f"à la fois, sans redirection ni enchaînement. Refusé : {commande!r}",
         file=sys.stderr,
     )
     return 2
