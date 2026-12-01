@@ -21,6 +21,7 @@ Testé par tests/test_hook_relecteur.py.
 """
 from __future__ import annotations
 
+import fnmatch
 import json
 import re
 import shlex
@@ -39,7 +40,22 @@ OPTIONS_GREP = {
 }
 OPTIONS_GREP_COURTES = re.compile(r"^-[nilLwcvEFPhHIopWz]+$|^-[ABCm]\d*$")
 OPTIONS_GREP_AVEC_VALEUR = re.compile(r"^--(context|after-context|before-context|max-count|max-depth)=\d+$")
-SECRET = re.compile(r"(^|[=/:]|^-[A-Za-z])\.env(rc|\.[^/\s]*)?$")
+# Sans tenir compte de la casse : sur macOS, .ENV ouvre le même fichier que .env.
+SECRET = re.compile(r"(^|[=/:]|^-[A-Za-z])\.env(rc|\.[^/\s]*)?$", re.IGNORECASE)
+# Noms qu'un filtre (glob de Grep, motif de Glob) ne doit pas pouvoir désigner.
+NOMS_SECRETS = (".env", ".ENV", ".Env", ".envrc", ".env.local", ".env.production", ".env.x")
+
+
+def filtre_vise_un_secret(filtre: str) -> bool:
+    """Vrai si le motif à jokers peut désigner un fichier de secrets (.en[v], .e?v, *nv, **/*…)."""
+    if "{" in filtre or lecture_interdite(filtre):  # accolades : on ne les développe pas, on refuse
+        return True
+    motif = filtre.lower()
+    return any(
+        fnmatch.fnmatchcase(chemin, motif)
+        for nom in NOMS_SECRETS
+        for chemin in (nom.lower(), f"dossier/{nom.lower()}")
+    )
 
 
 def lecture_interdite(chemin: str) -> bool:
@@ -105,7 +121,7 @@ def raison_du_refus(commande: str) -> str | None:
 
 def raison_du_refus_outil(nom_outil: str, entree: dict) -> str | None:
     """Read, Grep, Glob : refuse un chemin, un motif ou un filtre qui vise un fichier de secrets."""
-    # Chemins à comparer exactement ; filtres (motifs de noms) refusés dès qu'ils contiennent « .env ».
+    # Chemins comparés exactement (sans casse) ; filtres à jokers testés contre les noms de secrets.
     chemins = {"Read": ("file_path",), "Grep": ("path",), "Glob": ("path",)}[nom_outil]
     filtres = {"Read": (), "Grep": ("glob",), "Glob": ("pattern",)}[nom_outil]
     for champ in chemins + filtres:
@@ -114,8 +130,11 @@ def raison_du_refus_outil(nom_outil: str, entree: dict) -> str | None:
             continue
         if not isinstance(valeur, str):
             raise TypeError(f"champ {champ} non textuel")
-        if lecture_interdite(valeur) or (champ in filtres and ".env" in valeur):
-            return f"{champ} « {valeur} » vise un fichier de secrets"
+        if lecture_interdite(valeur) or (champ in filtres and filtre_vise_un_secret(valeur)):
+            return f"{champ} « {valeur} » peut viser un fichier de secrets"
+    if nom_outil == "Grep" and not entree.get("glob"):
+        # Sans filtre, une recherche dans un dossier pourrait parcourir les fichiers cachés ou ignorés.
+        return "Grep sans filtre glob (donner par exemple glob « *.py »)"
     return None
 
 

@@ -95,6 +95,10 @@ def test_lectures_git_permises(commande):
         # Options de git grep hors liste blanche
         "git grep --recurse-submodules motif",
         "git grep --textconv motif",
+        # Casse : sur macOS, .ENV ouvre le vrai .env
+        "git grep -f .ENV motif",
+        "git show HEAD:.Env",
+        "git log -- .ENVRC",
     ],
 )
 def test_commandes_refusees(commande):
@@ -117,7 +121,7 @@ def test_read_permis(chemin):
 @pytest.mark.parametrize(
     "chemin",
     ["/projet/.env", ".env", "/projet/.env.local", "/projet/app/.env.production", "/projet/.envrc",
-     "/projet/.env.example"],
+     "/projet/.env.example", "/projet/.ENV", "/projet/.Env", "/projet/.ENV.local", "/projet/.EnvRC"],
 )
 def test_read_env_refuse(chemin):
     assert code_read(chemin) == 2
@@ -130,7 +134,7 @@ def code_outil(outil: str, entree_outil: dict) -> int:
 @pytest.mark.parametrize(
     "outil, entree_outil",
     [
-        ("Grep", {"pattern": "SessionLocal", "path": "/projet/app"}),
+        ("Grep", {"pattern": "SessionLocal", "path": "/projet/app", "glob": "*.py"}),
         ("Grep", {"pattern": "def ", "glob": "*.py"}),
         ("Glob", {"pattern": "tests/**/*.py"}),
     ],
@@ -146,6 +150,19 @@ def test_grep_glob_permis(outil, entree_outil):
         ("Grep", {"pattern": "SECRET", "path": "/projet/.envrc"}),
         ("Grep", {"pattern": "SECRET", "glob": ".env*"}),
         ("Glob", {"pattern": "**/.env*"}),
+        # Casse
+        ("Grep", {"pattern": "SECRET", "path": "/projet/.ENV", "glob": "*"}),
+        ("Grep", {"pattern": "SECRET", "glob": ".ENV"}),
+        # Jokers sans « .env » littéral
+        ("Grep", {"pattern": "SECRET", "path": "/projet", "glob": ".en[v]"}),
+        ("Grep", {"pattern": "SECRET", "path": "/projet", "glob": ".e?v"}),
+        ("Grep", {"pattern": "SECRET", "path": "/projet", "glob": "*nv"}),
+        ("Grep", {"pattern": "SECRET", "path": "/projet", "glob": "*"}),
+        ("Grep", {"pattern": "SECRET", "path": "/projet", "glob": "{.e,x}nv"}),
+        ("Glob", {"pattern": "**/*"}),
+        ("Glob", {"pattern": "**/.e*"}),
+        # Grep sans filtre sur un dossier
+        ("Grep", {"pattern": "SECRET", "path": "/projet"}),
     ],
 )
 def test_grep_glob_env_refuse(outil, entree_outil):

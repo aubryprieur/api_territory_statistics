@@ -24,8 +24,10 @@ Pour chercher, si les outils Grep et Glob ne sont pas disponibles : `git grep -n
 fichiers suivis) et `git ls-files <motif>` (noms de fichiers).
 
 Bash ne te sert qu'à ces lectures git : un hook refuse toute autre commande, tout enchaînement ou redirection.
-N'essaie pas de le contourner et ne lance ni tests ni scripts. Ne lis jamais `.env`, `.env.*` ni `.envrc`
-(le hook le refuse aussi pour Read, Grep et Glob). Sans référence ni diff, réponds seulement
+N'essaie pas de le contourner et ne lance ni tests ni scripts. Ne lis jamais `.env`, `.env.*` ni `.envrc`, quelle que soit la casse
+(le hook le refuse aussi pour Read, Grep et Glob). Avec Grep, donne toujours un filtre `glob` (`*.py`).
+L'historique git contient d'anciens identifiants : limite `git show` et `git log -p` aux commits du diff
+relu, et n'affiche ni ne cite jamais un identifiant trouvé dans l'historique, même pour le signaler. Sans référence ni diff, réponds seulement
 « Diff manquant : fournir une référence git, le texte du diff ou le chemin d'un fichier qui le contient. »
 et arrête-toi.
 
