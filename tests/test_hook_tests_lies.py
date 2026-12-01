@@ -30,7 +30,6 @@ def lies(chemin):
         ("tests/test_units.py", ["tests/test_units.py"]),
         ("tests/conftest.py", ["tests/test_smoke.py"]),
         ("tests/test_inexistant.py", []),
-        ("scripts/controles_import.py", ["tests/test_controles_import.py"]),
         ("README.md", []),
         ("alembic/versions/0001_x.py", []),
         ("data/brouillon.py", []),
@@ -46,6 +45,17 @@ def test_service_importe_par_un_test():
 
 def test_hook_cite_par_son_test():
     assert "tests/test_hook_relecteur.py" in lies(".claude/hooks/relecteur-git-lecture-seule.py")
+
+
+def test_script_importe_par_un_test(tmp_path):
+    """Projet factice : ne dépend d'aucun script réel du dépôt."""
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "import_bidon.py").write_text("")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_bidon.py").write_text("import import_bidon as ib\n")
+    (tmp_path / "tests" / "test_autre.py").write_text("import import_bidon_v2\n")
+    assert hook.tests_lies("scripts/import_bidon.py", tmp_path) == ["tests/test_bidon.py"]
+    assert hook.tests_lies("scripts/sans_test.py", tmp_path) == []
 
 
 def test_main_inclut_le_snapshot_des_routes():
