@@ -2,6 +2,8 @@
 -r requirements.txt
 
 pytest==9.2.0
+pytest-cov==7.1.0  # mesure de couverture : pytest --cov (config dans pyproject.toml)
+coverage==7.18.0  # moteur de pytest-cov, épinglé explicitement
 httpx==0.29.0  # requis par fastapi.testclient.TestClient
 pip-audit==2.10.1  # audit de sécurité des dépendances (CI)
 ruff==0.17.6  # contrôle statique (config dans pyproject.toml)
