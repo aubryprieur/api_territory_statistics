@@ -4,7 +4,7 @@ description: Relit un diff que l'agent n'a pas écrit (commit, branche, PR) et r
 tools: Read, Grep, Glob, Bash
 hooks:
   PreToolUse:
-    - matcher: "Bash"
+    - matcher: "Bash|Read"
       hooks:
         - type: command
           command: "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/relecteur-git-lecture-seule.py || exit 2"
@@ -24,7 +24,8 @@ Pour chercher, si les outils Grep et Glob ne sont pas disponibles : `git grep -n
 fichiers suivis) et `git ls-files <motif>` (noms de fichiers).
 
 Bash ne te sert qu'à ces lectures git : un hook refuse toute autre commande, tout enchaînement ou redirection.
-N'essaie pas de le contourner et ne lance ni tests ni scripts. Sans référence ni diff, réponds seulement
+N'essaie pas de le contourner et ne lance ni tests ni scripts. Ne lis jamais `.env` ni ses variantes
+(le hook le refuse aussi pour Read). Sans référence ni diff, réponds seulement
 « Diff manquant : fournir une référence git, le texte du diff ou le chemin d'un fichier qui le contient. »
 et arrête-toi.
 

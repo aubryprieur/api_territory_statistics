@@ -25,6 +25,9 @@ Constats et tâches ouvertes : voir `AUDIT.md`.
 - `tests/` : `conftest.py` (garde-fous base), `test_smoke.py` (API sur base vide), `test_units.py` (sans données),
   tests de caractérisation (`test_territory_stats_*`, `test_population_legacy`, `test_security_characterization`,
   `test_routers_empty_base`) et instantané des routes (`test_routes_snapshot.py` + `snapshots/routes.txt`).
+- `.claude/agents/relecteur.md` : sous-agent qui relit un diff sans rien modifier (constats `fichier:ligne`, `BLOQUANT`
+  ou `RAS`). Son hook `.claude/hooks/relecteur-git-lecture-seule.py` limite Bash aux lectures git et refuse `.env` ;
+  testé par `tests/test_hook_relecteur.py`.
 
 ## Architecture
 - Chaîne : endpoint (`main.py` ou `routers/`) → service instancié une fois au niveau module → modèle SQLAlchemy.

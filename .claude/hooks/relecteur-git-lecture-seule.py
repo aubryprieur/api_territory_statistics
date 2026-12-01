@@ -6,9 +6,11 @@ grep (remplace l'outil Grep) et ls-files (remplace l'outil Glob).
 Refusés :
 - enchaînements et redirections (; & | < > ` $ \\ retour à la ligne), options globales avant la
   sous-commande (git -c …) ;
-- --output (écrit un fichier), --ext-diff (lance un programme), --no-index (lit hors du dépôt),
-  y compris sous forme abrégée (git accepte --outp=…) ;
-- pour git grep : -O / --open-files-in-pager (lance un programme).
+- --output (écrit un fichier), --ext-diff et --show-signature (lancent un programme), --no-index
+  (lit hors du dépôt), y compris sous forme abrégée (git accepte --outp=…) ;
+- pour git grep : -O / --open-files-in-pager (lance un programme), --untracked et
+  --no-exclude-standard (lisent les fichiers ignorés, dont .env).
+Pour l'outil Read : refuse .env et ses variantes (.env.local…), sauf .env.example.
 
 Toute commande refusée, et toute erreur du hook lui-même, sort avec le code 2, le seul qui bloque
 la commande. Dans l'en-tête de l'agent, « || exit 2 » couvre aussi un python3 introuvable.
@@ -23,8 +25,14 @@ import sys
 
 SOUS_COMMANDES = ("diff", "show", "log", "status", "merge-base", "rev-parse", "grep", "ls-files")
 FORME = re.compile(r"^git [a-z-]+( [^;&|<>`$\\\n\r]*)?$")
-OPTIONS_INTERDITES = ("--output", "--ext-diff", "--no-index")
-OPTIONS_INTERDITES_GREP = ("--open-files-in-pager",)
+OPTIONS_INTERDITES = ("--output", "--ext-diff", "--no-index", "--show-signature")
+OPTIONS_INTERDITES_GREP = ("--open-files-in-pager", "--untracked", "--no-exclude-standard")
+
+
+def lecture_interdite(chemin: str) -> bool:
+    """Vrai pour .env et ses variantes (.env.local, .env.production…), sauf .env.example."""
+    nom = chemin.replace("\\", "/").rsplit("/", 1)[-1]
+    return (nom == ".env" or nom.startswith(".env.")) and nom != ".env.example"
 
 
 def _option_interdite(jeton: str, interdites: tuple[str, ...]) -> bool:
@@ -55,7 +63,14 @@ def raison_du_refus(commande: str) -> str | None:
 
 def main() -> int:
     try:
-        commande = json.load(sys.stdin)["tool_input"]["command"]
+        entree = json.load(sys.stdin)
+        if entree.get("tool_name") == "Read":
+            chemin = entree["tool_input"]["file_path"]
+            if not lecture_interdite(chemin):
+                return 0
+            print(f"Relecteur : lecture de {chemin!r} interdite (fichier de secrets).", file=sys.stderr)
+            return 2
+        commande = entree["tool_input"]["command"]
         raison = raison_du_refus(commande)
     except Exception as erreur:  # le hook ne doit jamais laisser passer une commande en plantant
         print(f"Relecteur : erreur du hook ({erreur!r}), commande refusée.", file=sys.stderr)

@@ -2,8 +2,9 @@
 Tests du hook PreToolUse du sous-agent relecteur (.claude/hooks/relecteur-git-lecture-seule.py).
 
 Le hook doit laisser passer les seules lectures git et sortir avec le code 2 (le seul qui bloque
-la commande) pour tout le reste, y compris quand il plante. Sans base : le script est lancé en
-sous-processus avec l'entrée JSON que Claude Code lui envoie.
+la commande) pour tout le reste, y compris quand il plante. Pour l'outil Read, il refuse .env.
+Le script est lancé en sous-processus avec l'entrée JSON que Claude Code lui envoie ; ces tests
+ne lisent ni n'écrivent la base, mais conftest.py exige quand même une DATABASE_URL locale.
 """
 import json
 import subprocess
@@ -69,10 +70,34 @@ def test_lectures_git_permises(commande):
         "git grep -iOvim motif",
         "git grep --open-files-in-pager=vim motif",
         "git grep --no-index motif",
+        "git grep --untracked --no-exclude-standard SECRET",
+        "git grep --no-exclude-standard SECRET",
+        "git grep --untracked SECRET",
+        "git grep --no-exclude SECRET",
+        "git log --show-signature -1",
+        "git show --show-signature HEAD",
     ],
 )
 def test_commandes_refusees(commande):
     assert code_pour(commande) == 2
+
+
+def code_read(chemin: str) -> int:
+    entree = json.dumps({"tool_name": "Read", "tool_input": {"file_path": chemin}}).encode()
+    return lancer(entree).returncode
+
+
+@pytest.mark.parametrize(
+    "chemin",
+    ["/projet/app/main.py", "CLAUDE.md", "/projet/.env.example", "/projet/tests/test_env.py", "/projet/.envrc"],
+)
+def test_read_permis(chemin):
+    assert code_read(chemin) == 0
+
+
+@pytest.mark.parametrize("chemin", ["/projet/.env", ".env", "/projet/.env.local", "/projet/app/.env.production"])
+def test_read_env_refuse(chemin):
+    assert code_read(chemin) == 2
 
 
 @pytest.mark.parametrize(
