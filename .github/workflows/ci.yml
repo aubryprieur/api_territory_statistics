@@ -120,5 +120,16 @@ jobs:
       - name: Models match migrated schema (alembic check)
         run: alembic check
 
-      - name: Tests
-        run: pytest
+      # Couverture mesurée à chaque run (config dans pyproject.toml : app/, lignes + branches).
+      - name: Tests with coverage
+        run: pytest --cov --cov-report=term --cov-report=xml
+
+      # Rapport consultable dans l'onglet Actions du run, même si les tests échouent.
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: coverage.xml
+          if-no-files-found: warn
+          retention-days: 14

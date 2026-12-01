@@ -17,6 +17,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions : [
 
 ## [Non publié]
 
+Aucun changement de contrat de l'API.
+
+### Ajouté
+- Filet de tests : mesure de couverture (pytest-cov), tests de caractérisation (TerritoryStatsService, population,
+  authentification, routers, instantané des 256 routes), couverture dans la CI avec seuil minimal (53,9 %).
+
 ## [1.0.1] - 2026-11-30
 
 Correctif : aucun changement de contrat de l'API.
