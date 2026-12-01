@@ -3,31 +3,43 @@ from app.database import SessionLocal
 from app.models import Birth, GeoCode
 
 class BirthService:
-    def __init__(self):
-        self.db = SessionLocal()
+    # Une session par appel, fermée dans finally : une session unique partagée entre requêtes restait
+    # en échec après une coupure de connexion (AUDIT §7, tests/test_shared_session_recovery.py).
 
     def get_by_code(self, geo: str):
         """
         Récupère les données de naissance pour une commune spécifique depuis PostgreSQL.
         """
-        return self.db.query(Birth).filter(Birth.geo == geo).order_by(Birth.time_period).all()
+        db = SessionLocal()
+        try:
+            return db.query(Birth).filter(Birth.geo == geo).order_by(Birth.time_period).all()
+        finally:
+            db.close()
 
     def get_by_type(self, geo_object: str):
         """
         Récupère les données de naissance pour un type de territoire donné (ex: COM, DEP, REG).
         """
-        return self.db.query(Birth).filter(Birth.geo_object == geo_object).all()
+        db = SessionLocal()
+        try:
+            return db.query(Birth).filter(Birth.geo_object == geo_object).all()
+        finally:
+            db.close()
 
     def get_births_trend(self, geo: str):
         """
         Agrège les naissances par année pour une commune.
         """
-        results = (
-            self.db.query(Birth.time_period, Birth.obs_value)
-            .filter(Birth.geo == geo)
-            .order_by(Birth.time_period)
-            .all()
-        )
+        db = SessionLocal()
+        try:
+            results = (
+                db.query(Birth.time_period, Birth.obs_value)
+                .filter(Birth.geo == geo)
+                .order_by(Birth.time_period)
+                .all()
+            )
+        finally:
+            db.close()
         return {year: births for year, births in results}
 
     def get_births_by_epci_communes(self, epci: str):
