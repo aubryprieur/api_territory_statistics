@@ -13,6 +13,9 @@ branch = true
 show_missing = true
 skip_covered = true
 precision = 1
+# Seuil = couverture mesurée au 01/12/2026 (53,96 %, arrondi à l'inférieur). À relever quand des tests
+# s'ajoutent, jamais à baisser. S'applique à tout `pytest --cov`, en local comme en CI.
+fail_under = 53.9
 
 # Contrôle statique minimal : erreurs de syntaxe (E9) et Pyflakes (F : noms non définis,
 # imports et variables inutilisés). Pas de règles de style ni de reformatage pour l'instant.

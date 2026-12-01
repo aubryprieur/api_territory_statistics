@@ -22,7 +22,9 @@ Constats et tâches ouvertes : voir `AUDIT.md`.
 - `app/models.py` : tous les modèles SQLAlchemy. `app/schemas.py` : modèles Pydantic de réponse.
 - `app/security.py` : JWT, hash, `get_current_user`. `app/database.py` : engine, `SessionLocal`, `get_db`.
 - `alembic/versions/` : migrations écrites à la main. `scripts/import_*.py` : imports depuis `data/` (non versionné).
-- `tests/` : `conftest.py` (garde-fous base), `test_smoke.py` (API sur base vide), `test_units.py` (sans données).
+- `tests/` : `conftest.py` (garde-fous base), `test_smoke.py` (API sur base vide), `test_units.py` (sans données),
+  tests de caractérisation (`test_territory_stats_*`, `test_population_legacy`, `test_security_characterization`,
+  `test_routers_empty_base`) et instantané des routes (`test_routes_snapshot.py` + `snapshots/routes.txt`).
 
 ## Architecture
 - Chaîne : endpoint (`main.py` ou `routers/`) → service instancié une fois au niveau module → modèle SQLAlchemy.
@@ -41,6 +43,7 @@ alembic heads                                       # doit renvoyer UNE seule t�
 DATABASE_URL=<base-locale> alembic check            # modèles == schéma migré
 DATABASE_URL=<base-locale> pytest                   # tous les tests
 DATABASE_URL=<base-locale> pytest tests/test_smoke.py::test_docs_page   # un seul test
+DATABASE_URL=<base-locale> pytest --cov             # tests + couverture, échoue sous le seuil fail_under
 pip-audit -r requirements.txt                       # audit des dépendances
 pip install -r requirements-scripts.txt             # dépendances des scripts d'import (hors Heroku)
 python scripts/import_<theme>.py --dry-run          # puis sans --dry-run
@@ -49,7 +52,8 @@ python scripts/set_user_password.py                 # mot de passe saisi via get
 - Pas de linter ni de formateur configuré.
 - `conftest.py` s'arrête avant toute collecte si `DATABASE_URL` est absente ou non locale, même pour `test_units.py`.
 - CI (`.github/workflows/ci.yml`) : `pip check`, `pip-audit`, `compileall`, import de l'app, tête Alembic unique,
-  migrations sur Postgres vierge, `alembic check`, `pytest`. Heroku lance `alembic upgrade head` en phase release.
+  migrations sur Postgres vierge, `alembic check`, `pytest --cov` (seuil `fail_under` de `pyproject.toml`, rapport
+  `coverage.xml` en artefact). Heroku lance `alembic upgrade head` en phase release.
 
 ## Conventions
 - Tables `*_by_territory` : clé `(geo_level, geo_code, year)`, `geo_level` ∈ `COM, ARM, EPCI, DEP, REG, FRANCE`
@@ -91,7 +95,12 @@ python scripts/set_user_password.py                 # mot de passe saisi via get
   `set_user_password.py`.
 - Noms proches à ne pas confondre : `revenue_service` / `revenues_service`, `childcare_service` / `childcare_offer_service`.
 - `data/` et les `.csv` sont ignorés par git : les fichiers sources ne sont pas dans le dépôt.
-- Tests minces (13, sans données) : une CI verte ne garantit pas le contenu des réponses.
+- Couverture partielle (~54 %, surtout `TerritoryStatsService`, population, auth) : la plupart des services ne sont
+  pas testés. Seuil `fail_under` (`pyproject.toml`) : le relever quand des tests s'ajoutent, jamais le baisser.
+- Tests de caractérisation : ils figent le comportement actuel, défauts compris (`/token` sans limite, utilisateur
+  inactif accepté…). Un échec après correction est attendu : mettre le test à jour. Lancer sur une base de test
+  dédiée et vide (les agrégats France lisent toute la table, la ligne `FRANCE`/`FM` est supprimée en fin de test).
+- Route ajoutée ou renommée → régénérer `tests/snapshots/routes.txt` (commande dans `test_routes_snapshot.py`).
 
 ## Direction
 - Enrichir la couverture thématique (tables `*_by_territory`, indicateurs IRIS, cartes) pour des diagnostics de territoire.
