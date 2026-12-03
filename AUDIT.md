@@ -42,6 +42,9 @@ dépendances vulnérables (pip-audit bloquant, Dependabot), dérive modèles/mig
 - Où : `tests/` — 13 tests (9 smoke, 4 unitaires) pour 205 endpoints de `main.py` plus ceux des routers.
 - Les tests vérifient le démarrage et l'authentification, pas le contenu des réponses : aucune donnée de test,
   aucun test des calculs de `TerritoryStatsService` (évolution, repli ARM) ni des services historiques.
+- Mise à jour 03/12/2026 : ~90 fonctions de test. La mécanique de `TerritoryStatsService` (helpers, évolution,
+  repli ARM, zfill) et `PopulationService` sont caractérisés ; reste l'absence de tout test de **véracité**
+  (voir section « Véracité des données » ci-dessous).
 
 ### 7. Sessions SQLAlchemy partagées par toutes les requêtes — confiance moyenne
 - Où : `app/services/population_service.py:9` — `self.db = SessionLocal()` (même motif dans 10 services).
@@ -80,3 +83,115 @@ dépendances vulnérables (pip-audit bloquant, Dependabot), dérive modèles/mig
    `TerritoryStatsService`), avec un test qui rappelle un endpoint après une erreur SQL. (~½ jour)
 5. Ajouter des tests de contenu : calculs de `TerritoryStatsService` (`num`, `pct`, évolution, repli ARM) et
    2-3 endpoints avec données insérées ; écrire un README minimal. (~½ jour)
+
+---
+
+## Véracité des données importées et diffusées (audit du 03/12/2026, branche `develop`, `590821f`)
+
+Question : comment savoir que les fichiers Excel / CSV / parquet sont importés fidèlement et que les indicateurs
+servis par l'API sont justes ? Audit en lecture seule ; aucune valeur de référence n'est inventée ici.
+
+### Constats
+- **Les tests figent la mécanique, pas la vérité.** `test_territory_stats_unit.py` (num / pct / total, évolution),
+  `test_territory_stats_api.py` (5 endpoints, repli ARM, zfill, codes fictifs), `test_population_legacy.py`,
+  `test_controles_import.py` (contrôles d'import sur un DataFrame jouet). Aucun test ne compare une valeur servie
+  à une valeur **publiée** (INSEE, CAF, DREES…).
+- **Aucune formule d'indicateur n'est testée.** 18 services calculent des taux avec `pct(...)` dans `year_data`
+  (ex. `family_service.py` 27 appels, `employment_activity_service.py` 25, `housing_service.py` 24) : un mauvais
+  dénominateur (logements au lieu de résidences principales, par exemple) passerait inaperçu.
+- **Les contrôles d'import existent mais ne sont pas branchés.** `scripts/controles_import.py` (non suivi par git)
+  fournit `controler_temoins`, `controler_bornes`, `controler_additivite`, `controler_referentiel`,
+  `controler_evolution`, `ecrire_et_verifier` ; aucun `scripts/import_*.py` ne l'importe encore.
+- **Sources absentes du dépôt** (`data/` ignoré) : un parseur ne peut être testé que sur des mini-extraits figés.
+- **Lecture des codes fragile.** `import_births.py` et `import_historical.py` lisent le CSV sans `dtype=str` :
+  `01001` n'est conservé que parce que la colonne contient aussi `2A…` / `2B…`. Un extrait sans Corse (ou un
+  fichier DEP seul) donnerait `1001`. À confirmer par le test 3.
+- **Évolution depuis 0.** `TerritoryStatsService.evolution` (`territory_stats_service.py:78`) renvoie
+  `evolution_percentage = 0.0` quand la valeur de départ vaut 0 (mathématiquement indéfini → `None` attendu) ;
+  une période inversée (`start > end`) est acceptée. Comportements aujourd'hui figés par les tests de
+  caractérisation : à requalifier en défauts.
+
+### Principe : 4 couches
+| Couche | Ce qu'on vérifie | Base | CI |
+|---|---|---|---|
+| A. Parseurs | fichier source → DataFrame (codes, années, secret, mapping des colonnes) | aucune | oui |
+| B. Formules | ligne en base → indicateurs (`year_data`) | aucune | oui |
+| C. Données en base | invariants, additivité, cohérence inter-thèmes, complétude, témoins | copie locale de la prod | non |
+| D. API | réponse HTTP == valeur publiée / == recalcul depuis la base | copie locale de la prod | non |
+
+- A et B tournent sur `territory_test` (vide), comme aujourd'hui.
+- C et D ont besoin des vraies données : restaurer un dump de prod dans une base **locale** dédiée (ex.
+  `territory_ref`), jamais la prod. Le garde-fou de `tests/conftest.py` (base explicite et locale) reste valable.
+  Marqueur pytest `donnees`, exclu par défaut, lancé par `DATABASE_URL=<territory_ref> pytest -m donnees`.
+  Attention : ces tests ne doivent **rien écrire** (les tests API actuels suppriment la ligne `FRANCE`/`FM`).
+
+### Échantillon de territoires témoins
+Choisis pour couvrir les pièges, pas pour être représentatifs :
+
+| Code | Territoire | Piège couvert |
+|---|---|---|
+| 75056 / 75101 | Paris / Paris 1er | commune à arrondissements, repli `ARM` |
+| 69123, 13055 | Lyon, Marseille | idem |
+| 01053 | Bourg-en-Bresse | zéro de tête |
+| 2A004, 2B033 | Ajaccio, Bastia | codes Corse alphanumériques |
+| 97411 | Saint-Denis (La Réunion) | DOM : présent en COM, exclu de `FM` |
+| 26274 | Rochefourchat | très petite commune : secret statistique, NULL attendu |
+| une commune nouvelle récente | (au choix) | géographie qui change entre millésimes |
+| 44109 | Nantes | grande ville, valeurs faciles à retrouver |
+| 76681 | Sotteville-lès-Rouen | commune urbaine de banlieue (métropole de Rouen), cas courant d'un diagnostic |
+| une commune rurale moyenne | (au choix) | cas courant |
+| 244400404, DEP 2A, REG 52, FM | Nantes Métropole, Corse-du-Sud, Pays de la Loire, France métro. | autres niveaux |
+
+Valeurs attendues relevées **à la main** sur la publication officielle (insee.fr « Dossier complet » / « Comparateur
+de territoire », caf.fr, data.drees…) et rangées dans `tests/fixtures/temoins.csv` :
+`theme, niveau, code, annee, champ, attendu, tolerance, source_url`. Une dizaine d'indicateurs par thème suffit
+(population, taux de vacance, part des propriétaires, taux de chômage, médiane du niveau de vie…). Tolérance 0 pour
+un effectif publié, 0,1 point pour un taux arrondi par la source. Ce même fichier sert aux témoins des imports.
+
+### Les 10 premiers tests (par priorité)
+1. **Témoins publiés via l'API** (D) — `tests/test_donnees_temoins.py`, paramétré sur `temoins.csv` : GET de
+   l'endpoint du thème, lecture du champ pour l'année, écart ≤ tolérance. Attrape tout : mauvais fichier,
+   décalage de colonne, mauvais dénominateur, unité (% / ‰), millésime. C'est le test qui répond à « la donnée
+   est-elle vraie ? ».
+2. **Parseur SDMX / parquet sur mini-extrait** (A) — `tests/fixtures/<theme>_extrait.parquet|csv` (< 50 lignes,
+   en-têtes réels) passé à la fonction de préparation du script (ex. `import_housing_by_territory.py`) :
+   `OBS_STATUS == "K"` → NULL, `TIME_PERIOD` → année entière, chaque combinaison de dimensions → la bonne colonne,
+   valeur attendue écrite à la main dans le test. Nécessite d'isoler la préparation dans une fonction pure
+   quand elle ne l'est pas.
+3. **Codes géographiques préservés** (A) — extrait CSV et Excel **sans** commune corse : `01001` reste `01001`,
+   `2A004` reste `2A004`, EPCI sur 9 caractères, DEP `01`. Couvre `import_births.py`, `import_historical.py` et
+   les 13 scripts qui lisent de l'Excel (`read_excel` convertit volontiers en nombre).
+4. **Valeurs spéciales → NULL** (A) — cellules `s`, `nd`, `n.d.`, `-`, `secret`, vide : NULL en sortie, jamais 0
+   ni texte (le contrôle « non numérique » de `controler_structure` le bloque déjà à l'import ; le test vérifie
+   que chaque parseur convertit avant).
+5. **Formules `year_data`** (B) — `tests/test_formules_<theme>.py` : une ligne synthétique du modèle avec des
+   effectifs ronds (logements 1 000, résidences principales 800, vacants 100…) ; chaque taux comparé à la valeur
+   calculée à la main avec le **bon dénominateur** (vacance / logements, propriétaires / résidences principales,
+   suroccupation / `occ_total`…). Plus un test générique paramétré sur les 18 services : avec parts ≤ total, tous
+   les champs `*_rate` / `*_percentage` sont dans [0, 100] ; avec total = 0 ou NULL → NULL, pas d'exception.
+6. **Invariants internes en base** (C) — par table : taux ∈ [0, 100], effectifs ≥ 0, pas de NaN / inf,
+   parts ≤ total (ex. résidences principales + secondaires + vacants ≈ logements à 1 %). Réutilise
+   `controler_bornes` sur un `SELECT` du dernier millésime.
+7. **Additivité COM → EPCI → DEP → REG → FM** (C) — effectifs additifs (populations, logements, ménages) :
+   somme des enfants ≈ parent à 2 %. Réutilise `controler_additivite`, à étendre au lien COM → EPCI (absent
+   aujourd'hui) ; les écarts dus au secret statistique sont listés, pas bloquants.
+8. **Cohérence inter-thèmes** (C) — pour l'échantillon de communes et un même millésime : population identique
+   (± 1 %) entre `population_structure`, `populations` (somme `nb`) et `historical` ; population des ménages
+   (logement) ≤ population totale ; nombre de ménages (logement) ≈ ménages (`households`). Attrape un import fait
+   avec le mauvais millésime ou la mauvaise géographie.
+9. **Complétude du dernier millésime** (C) — par table `*_by_territory` : nombre de COM proche de `geo_codes`
+   (~34 900), 101 DEP, 18 REG, ligne `FRANCE`/`FM` présente, dernier millésime = millésime attendu (constante
+   par thème dans le test), pas de code absent de `geo_codes`. Réutilise `controler_referentiel`.
+10. **API == base, recalcul indépendant** (D) — 50 communes tirées avec une graine fixe par thème : la réponse
+    HTTP est égale à `year_data` appliqué à la ligne lue directement en SQL, et `evolution` est recalculée à la
+    main (période par défaut ≥ 5 ans). Inclut le cas départ à 0 → `None` attendu (échoue aujourd'hui : à corriger
+    avec le test, voir constat « Évolution depuis 0 »).
+
+### Mise en œuvre proposée
+1. Fixtures : `tests/fixtures/` avec les mini-extraits (versionnés, < 50 lignes, sans donnée personnelle) et
+   `temoins.csv` (rempli par l'utilisateur, URL source par ligne).
+2. Marqueur `donnees` déclaré dans `pyproject.toml`, exclu de la CI ; tests C/D en lecture seule.
+3. Brancher `controles_import.controler(..., temoins=...)` dans chaque `import_*.py` avec les mêmes témoins :
+   un import faux est refusé **avant** écriture, et le test 1 le confirme côté API.
+4. Ordre conseillé : 5 et 3 (rapides, CI) → 1 sur 2-3 thèmes → 6, 7, 9 → 2, 4 → 8, 10. Estimation ~2 jours
+   hors relevé des témoins (~½ jour pour 10 territoires × 3 thèmes).
