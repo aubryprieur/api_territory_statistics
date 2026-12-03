@@ -67,7 +67,9 @@ def import_historical_data():
             file_path,
             delimiter=";",
             encoding="utf-8",
-            low_memory=False
+            low_memory=False,
+            # Codes en texte : sans dtype, un fichier sans commune corse (2A/2B) ferait 01001 → 1001 (numpy.int64).
+            dtype={"CODGEO": str}
         )
 
         # Préparer les données

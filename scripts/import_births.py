@@ -39,7 +39,8 @@ def import_csv_to_db():
 
         # Charger le fichier CSV
         file_path = "data/births/DS_ETAT_CIVIL_NAIS_COMMUNES_data.csv"
-        df = pd.read_csv(file_path, delimiter=";", encoding="utf-8", low_memory=False)
+        # Codes en texte : sans dtype, un fichier sans commune corse (2A/2B) ferait 01001 → 1001.
+        df = pd.read_csv(file_path, delimiter=";", encoding="utf-8", low_memory=False, dtype={"GEO": str})
 
         # Renommer les colonnes pour correspondre aux noms des colonnes de la base
         df = df.rename(columns={
