@@ -30,4 +30,4 @@ if git show-ref --verify --quiet "refs/heads/$branche"; then
   git branch -d "$branche"
 fi
 echo "develop à jour ($(git rev-parse --short HEAD)) :"
-git log --oneline -3
+git --no-pager log --oneline -3   # sans pager : le script rendrait sinon la main sur « (END) »
