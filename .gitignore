@@ -9,6 +9,8 @@ venv/
 data/
 *.csv
 *.CSV
+# Exception : petits fichiers de test écrits à la main (témoins, mini-extraits), versionnés
+!tests/fixtures/*.csv
 scripts/benchmark_endpoints.sh
 # Rapports de couverture (pytest --cov)
 .coverage
