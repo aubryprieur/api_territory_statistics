@@ -5,7 +5,8 @@ données », test 1).
 Fichier des témoins : tests/fixtures/temoins.csv, une ligne par valeur :
     theme, niveau, code, territoire, annee, champ, attendu, tolerance, ou_lire, source
   - attendu vide  → ligne pas encore relevée : ignorée (comptée « à relever ») ;
-  - attendu « NA » → l'API doit renvoyer une valeur vide (secret statistique, donnée non publiée) ;
+  - attendu « NA » → donnée non publiée (secret statistique) : l'API doit renvoyer une valeur vide, ou ne pas
+    avoir ce millésime pour ce territoire (l'INSEE n'a publié aucune ligne) ;
   - sinon nombre (point ou virgule décimale, espaces ignorés), comparé avec une tolérance ABSOLUE :
     1 pour un effectif (l'INSEE arrondit à l'unité), 0.1 pour un taux en %, 10 pour un montant en €.
 
@@ -52,6 +53,12 @@ def lire_temoins(chemin, theme=None, code=None):
     with open(chemin, encoding="utf-8", newline="") as f:
         lignes = list(csv.DictReader(f))
     return [r for r in lignes if (not theme or r["theme"] == theme) and (not code or r["code"] == code)]
+
+
+def lisible(v):
+    """Nombre sans notation scientifique : 1260960.0 → '1 260 960', 15486.83 → '15 486.83'."""
+    texte = f"{float(v):,.2f}".rstrip("0").rstrip(".")
+    return texte.replace(",", " ")
 
 
 def nombre(texte):
@@ -112,19 +119,23 @@ def verifier(ligne, corps):
         return "absent", corps["error"]
     annuel = corps.get(THEMES[ligne["theme"]][1]) or {}
     annee = str(int(ligne["annee"]))
+    attendu = ligne["attendu"].strip()
+    non_publie = attendu.upper() == "NA"
     if annee not in annuel:
-        return "absent", f"millésime {annee} absent (disponibles : {', '.join(sorted(annuel)) or 'aucun'})"
+        disponibles = ", ".join(sorted(annuel)) or "aucun"
+        if non_publie:  # aucune ligne publiée pour ce millésime : c'est la forme habituelle du secret statistique
+            return "ok", f"non publiée comme attendu (millésime {annee} absent ; disponibles : {disponibles})"
+        return "absent", f"millésime {annee} absent (disponibles : {disponibles})"
     if ligne["champ"] not in annuel[annee]:
         return "absent", f"champ {ligne['champ']} absent de la réponse"
     servi = annuel[annee][ligne["champ"]]
-    attendu = ligne["attendu"].strip()
-    if attendu.upper() == "NA":
-        return ("ok", "vide comme attendu") if servi is None else ("ecart", f"API {servi:g}, attendu vide (NA)")
+    if non_publie:
+        return ("ok", "vide comme attendu") if servi is None else ("ecart", f"API {lisible(servi)}, attendu vide (NA)")
     if servi is None:
         return "ecart", f"API vide, attendu {attendu}"
     a, tol = nombre(attendu), nombre(ligne["tolerance"] or "0")
     ecart = abs(float(servi) - a)
-    detail = f"API {float(servi):g}, attendu {a:g}, écart {ecart:.3g} (tolérance {tol:g})"
+    detail = f"API {lisible(servi)}, attendu {lisible(a)}, écart {lisible(ecart)} (tolérance {lisible(tol)})"
     return ("ok" if ecart <= tol + 1e-9 else "ecart"), detail  # 1e-9 : arrondis flottants (8.1 - 8.0)
 
 
