@@ -106,10 +106,12 @@ servis par l'API sont justes ? Audit en lecture seule ; aucune valeur de référ
 - **Lecture des codes fragile.** `import_births.py` et `import_historical.py` lisent le CSV sans `dtype=str` :
   `01001` n'est conservé que parce que la colonne contient aussi `2A…` / `2B…`. Un extrait sans Corse (ou un
   fichier DEP seul) donnerait `1001`. À confirmer par le test 3.
-- **Évolution depuis 0.** `TerritoryStatsService.evolution` (`territory_stats_service.py:78`) renvoie
-  `evolution_percentage = 0.0` quand la valeur de départ vaut 0 (mathématiquement indéfini → `None` attendu) ;
-  une période inversée (`start > end`) est acceptée. Comportements aujourd'hui figés par les tests de
-  caractérisation : à requalifier en défauts.
+- **Évolution depuis 0 — corrigé (PR #60).** `TerritoryStatsService.evolution`, `FamilyService` et
+  `HouseholdService` renvoyaient `evolution_percentage = 0.0` quand la valeur de départ vaut 0 (une hausse
+  s'affichait « stable ») ; ils renvoient désormais `None` (non calculable), `difference` restant fourni.
+  Test : `tests/test_evolution_depuis_zero.py` (par `/housing`, `/families`, `/households`).
+- **Période inversée** (`start > end`) : encore acceptée sans contrôle et figée par
+  `test_territory_stats_api.py::test_service_evolution_with_metrics`. À requalifier en défaut.
 
 ### Principe : 4 couches
 | Couche | Ce qu'on vérifie | Base | CI |
@@ -184,8 +186,8 @@ un effectif publié, 0,1 point pour un taux arrondi par la source. Ce même fich
    par thème dans le test), pas de code absent de `geo_codes`. Réutilise `controler_referentiel`.
 10. **API == base, recalcul indépendant** (D) — 50 communes tirées avec une graine fixe par thème : la réponse
     HTTP est égale à `year_data` appliqué à la ligne lue directement en SQL, et `evolution` est recalculée à la
-    main (période par défaut ≥ 5 ans). Inclut le cas départ à 0 → `None` attendu (échoue aujourd'hui : à corriger
-    avec le test, voir constat « Évolution depuis 0 »).
+    main (période par défaut ≥ 5 ans). Le cas départ à 0 → `None` est déjà couvert et corrigé
+    (`tests/test_evolution_depuis_zero.py`, PR #60).
 
 ### Mise en œuvre proposée
 1. Fixtures : `tests/fixtures/` avec les mini-extraits (versionnés, < 50 lignes, sans donnée personnelle) et
