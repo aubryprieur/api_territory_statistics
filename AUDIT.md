@@ -103,15 +103,17 @@ servis par l'API sont justes ? Audit en lecture seule ; aucune valeur de référ
   fournit `controler_temoins`, `controler_bornes`, `controler_additivite`, `controler_referentiel`,
   `controler_evolution`, `ecrire_et_verifier` ; aucun `scripts/import_*.py` ne l'importe encore.
 - **Sources absentes du dépôt** (`data/` ignoré) : un parseur ne peut être testé que sur des mini-extraits figés.
-- **Lecture des codes fragile.** `import_births.py` et `import_historical.py` lisent le CSV sans `dtype=str` :
-  `01001` n'est conservé que parce que la colonne contient aussi `2A…` / `2B…`. Un extrait sans Corse (ou un
-  fichier DEP seul) donnerait `1001`. À confirmer par le test 3.
+- **Lecture des codes fragile — corrigé (PR #48).** `import_births.py` et `import_historical.py` lisaient le CSV
+  sans `dtype=str` : sur un fichier sans commune corse, `01001` devenait `1001` (births) ou faisait échouer
+  l'insertion (historical). Codes désormais lus en texte. Test : `tests/test_import_codes_zero_tete.py`.
 - **Évolution depuis 0 — corrigé (PR #60).** `TerritoryStatsService.evolution`, `FamilyService` et
   `HouseholdService` renvoyaient `evolution_percentage = 0.0` quand la valeur de départ vaut 0 (une hausse
   s'affichait « stable ») ; ils renvoient désormais `None` (non calculable), `difference` restant fourni.
   Test : `tests/test_evolution_depuis_zero.py` (par `/housing`, `/families`, `/households`).
-- **Période inversée** (`start > end`) : encore acceptée sans contrôle et figée par
-  `test_territory_stats_api.py::test_service_evolution_with_metrics`. À requalifier en défaut.
+- **Période inversée — corrigé (PR #62).** `start_year > end_year` donnait une évolution calculée à rebours
+  (une vacance qui double affichée −50 %). Les trois mêmes services renvoient désormais, dans `evolution`,
+  `{"error": "Période inversée : …"}` (HTTP 200, style « Millésimes disponibles »). Test :
+  `tests/test_periode_inversee.py`.
 
 ### Principe : 4 couches
 | Couche | Ce qu'on vérifie | Base | CI |
