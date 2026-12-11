@@ -166,7 +166,7 @@ class FamilyService:
             evolutions[metric] = {
                 "start_value": v0,
                 "end_value": v1,
-                "evolution_percentage": round((v1 - v0) / v0 * 100, 2) if v0 else 0.0,
+                "evolution_percentage": round((v1 - v0) / v0 * 100, 2) if v0 else None,  # départ à 0 : non calculable
                 "period": f"{start_year}-{end_year}",
             }
         return evolutions

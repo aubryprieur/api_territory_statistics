@@ -75,7 +75,8 @@ class TerritoryStatsService:
                 "start_value": v0,
                 "end_value": v1,
                 "difference": round(v1 - v0, 2),  # en points pour les taux
-                "evolution_percentage": round((v1 - v0) / v0 * 100, 2) if v0 else 0.0,
+                # départ à 0 : évolution relative non calculable (None), l'écart reste dans « difference »
+                "evolution_percentage": round((v1 - v0) / v0 * 100, 2) if v0 else None,
                 "period": f"{start_year}-{end_year}",
             }
         return result

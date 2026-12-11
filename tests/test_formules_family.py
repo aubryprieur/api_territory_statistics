@@ -160,9 +160,8 @@ def test_evolution_ignore_un_indicateur_absent_au_depart():
     assert "total_families" in evo
 
 
-@pytest.mark.xfail(strict=True, reason="Défaut connu (AUDIT.md, véracité test 10) : une évolution depuis 0 "
-                                       "renvoie 0.0 au lieu de None (« non calculable »).")
 def test_evolution_depuis_zero_non_calculable():
+    # Départ à 0 : évolution relative indéfinie → None (et non 0.0, qui afficherait « stable »).
     data = {2017: svc._year_data(row(2017, single_fathers=0.0)), 2023: svc._year_data(row(2023))}
     assert svc._calculate_evolution(data, None, None)["single_fathers"]["evolution_percentage"] is None
 
