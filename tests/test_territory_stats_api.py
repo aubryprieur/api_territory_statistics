@@ -144,8 +144,6 @@ def test_service_evolution_with_metrics(energy_rows):
     assert s.by_commune("09001", 2000)["evolution"] == {"error": "Millésimes disponibles : 2016, 2018, 2022"}
     # Arrivée à 0 → -100 %.
     assert s.france()["evolution"]["energy_poverty_rate"]["evolution_percentage"] == -100.0
-    # Comportement actuel : période inversée acceptée sans contrôle ; départ à 0 → non calculable (None).
-    inverted = s.france(2022, 2017)["evolution"]["energy_poverty_rate"]
-    assert inverted["period"] == "2022-2017"
-    assert inverted["evolution_percentage"] is None
-    assert inverted["difference"] == 10.0
+    # Période inversée refusée (erreur dans « evolution », le reste de la réponse est servi).
+    assert s.france(2022, 2017)["evolution"] == {
+        "error": "Période inversée : start_year (2022) doit précéder end_year (2017)"}

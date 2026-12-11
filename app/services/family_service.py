@@ -157,6 +157,8 @@ class FamilyService:
         end_year = end_year or default_end
         if start_year not in data or end_year not in data:
             return {"error": f"Millésimes disponibles : {', '.join(map(str, years))}"}
+        if start_year > end_year:
+            return {"error": f"Période inversée : start_year ({start_year}) doit précéder end_year ({end_year})"}
 
         evolutions = {}
         for metric in EVOLUTION_METRICS:
