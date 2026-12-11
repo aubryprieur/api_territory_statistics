@@ -114,10 +114,10 @@ def test_evolution_unknown_year_returns_error():
     assert svc.evolution(data, 2000, 2020) == {"error": "Millésimes disponibles : 2015, 2020"}
 
 
-def test_evolution_zero_start_gives_zero_percentage():
-    # Comportement actuel : départ à 0 → 0.0 % (et non None / infini).
+def test_evolution_zero_start_is_not_computable():
+    # Départ à 0 : évolution relative indéfinie → None ; l'écart en valeur reste fourni.
     data = {2015: {"rate": 0.0}, 2020: {"rate": 4.0}}
-    assert svc.evolution(data)["rate"]["evolution_percentage"] == 0.0
+    assert svc.evolution(data)["rate"]["evolution_percentage"] is None
     assert svc.evolution(data)["rate"]["difference"] == 4.0
 
 

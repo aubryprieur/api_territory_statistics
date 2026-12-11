@@ -105,7 +105,7 @@ class HouseholdService:
                 "start_value": v0,
                 "end_value": v1,
                 "difference": round(v1 - v0, 2),  # en points pour les taux
-                "evolution_percentage": round((v1 - v0) / v0 * 100, 2) if v0 else 0.0,
+                "evolution_percentage": round((v1 - v0) / v0 * 100, 2) if v0 else None,  # départ à 0 : non calculable
                 "period": f"{start_year}-{end_year}",
             }
         return evolutions
