@@ -12,7 +12,7 @@ Indicateurs pour l'analyse des besoins sociaux :
     limitée (CDD, intérim, emplois aidés, apprentissage, stage), temps partiel par sexe et âge
 """
 from app.models import EmploymentByTerritory
-from app.services.territory_stats_service import TerritoryStatsService, num, pct, total
+from app.services.territory_stats_service import TerritoryStatsService, num, pct, strict_total, total
 
 AGES = ["15_64", "15_24", "25_54", "55_64"]
 SEXES = ["", "_men", "_women"]
@@ -94,11 +94,11 @@ class EmploymentActivityService(TerritoryStatsService):
         # --- Chômage selon le diplôme (2023)
         for dip in DIPLOMAS:
             d[f"unemployment_rate_{dip}"] = pct(c[f"unemployed_{dip}"], c[f"active_{dip}"])
-        low_act = total(c["active_no_diploma"], c["active_bepc"])
-        low_unemp = total(c["unemployed_no_diploma"], c["unemployed_bepc"])
+        low_act = strict_total(c["active_no_diploma"], c["active_bepc"])
+        low_unemp = strict_total(c["unemployed_no_diploma"], c["unemployed_bepc"])
         d["unemployment_rate_low_qualified"] = pct(low_unemp, low_act)
-        hi_act = total(c["active_bac2"], c["active_bac3_4"], c["active_bac5_plus"])
-        hi_unemp = total(c["unemployed_bac2"], c["unemployed_bac3_4"], c["unemployed_bac5_plus"])
+        hi_act = strict_total(c["active_bac2"], c["active_bac3_4"], c["active_bac5_plus"])
+        hi_unemp = strict_total(c["unemployed_bac2"], c["unemployed_bac3_4"], c["unemployed_bac5_plus"])
         d["unemployment_rate_higher_education"] = pct(hi_unemp, hi_act)
 
         # --- Catégories socioprofessionnelles des actifs 15-64 ans
@@ -122,7 +122,7 @@ class EmploymentActivityService(TerritoryStatsService):
         for w in WORK_AREAS:
             d[f"work_{w}_percentage"] = pct(c[f"work_{w}"], c["workers"])
         d["work_outside_commune_percentage"] = pct(
-            total(*(c[f"work_{w}"] for w in WORK_AREAS if w != "in_commune")), c["workers"])
+            strict_total(*(c[f"work_{w}"] for w in WORK_AREAS if w != "in_commune")), c["workers"])
         commute_total = total(*(c[f"commute_{m}"] for m in ["none", "walk", "two_wheels", "car", "public"]))
         for m in COMMUTES:
             d[f"commute_{m}_percentage"] = pct(c[f"commute_{m}"], commute_total)

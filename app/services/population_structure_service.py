@@ -18,7 +18,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import SessionLocal
 from app.models import PopulationByTerritory, PopulationHistoryByTerritory
-from app.services.territory_stats_service import TerritoryStatsService, num, pct, total
+from app.services.territory_stats_service import TerritoryStatsService, num, pct, strict_total
 
 AGES = {"lt15": "Moins de 15 ans", "15_24": "15-24 ans", "25_39": "25-39 ans", "40_54": "40-54 ans",
         "55_64": "55-64 ans", "65_79": "65-79 ans", "ge80": "80 ans ou plus"}
@@ -85,12 +85,12 @@ class PopulationStructureService(TerritoryStatsService):
             for s in SEXES:
                 d[f"age_{a}_percentage{s}"] = pct(c[f"pop_{a}{s}"], c[f"pop{s}"])
         d["aging_index"] = _ratio(c["pop_ge65"], c["pop_lt20"])                     # 65 ans ou + pour 100 < 20 ans
-        d["dependency_ratio"] = _ratio(total(c["pop_lt20"], c["pop_ge65"]), c["pop_20_64"])  # pour 100 20-64 ans
+        d["dependency_ratio"] = _ratio(strict_total(c["pop_lt20"], c["pop_ge65"]), c["pop_20_64"])  # pour 100 20-64 ans
         d["women_ge80_percentage"] = pct(c["pop_ge80_women"], c["pop_ge80"])         # féminisation du grand âge
 
         # --- Repères sur le vieillissement (tranches de 5 ans : 2023 seulement)
-        pyr = lambda *groups: total(*[c[f"pyr_{s}_{g}"] for g in groups for s in ("men", "women")])  # noqa: E731
-        ge60 = total(pyr("60_64"), c["pop_ge65"]) if pyr("60_64") is not None else None
+        pyr = lambda *groups: strict_total(*[c[f"pyr_{s}_{g}"] for g in groups for s in ("men", "women")])  # noqa: E731
+        ge60 = strict_total(pyr("60_64"), c["pop_ge65"])
         d["pop_ge60"] = ge60
         d["pop_60_74"] = pyr("60_64", "65_69", "70_74")
         d["pop_ge75"] = pyr("75_79", "80_84", "85_89", "90_94", "ge95")
@@ -109,9 +109,9 @@ class PopulationStructureService(TerritoryStatsService):
         # --- Catégories socioprofessionnelles (% des 15 ans ou plus)
         for p in PCS:
             d[f"pcs_{p}_percentage"] = pct(c[f"pcs_{p}"], c["pop_15p"])
-        d["working_class_percentage"] = pct(total(c["pcs_5"], c["pcs_6"]), c["pop_15p"])  # employés + ouvriers
+        d["working_class_percentage"] = pct(strict_total(c["pcs_5"], c["pcs_6"]), c["pop_15p"])  # employés + ouvriers
         # cadres et professions intermédiaires pour 100 employés et ouvriers (« CSP+ / CSP- »)
-        d["upper_to_working_class_ratio"] = _ratio(total(c["pcs_3"], c["pcs_4"]), total(c["pcs_5"], c["pcs_6"]))
+        d["upper_to_working_class_ratio"] = _ratio(strict_total(c["pcs_3"], c["pcs_4"]), strict_total(c["pcs_5"], c["pcs_6"]))
 
         # --- Mobilité résidentielle (% des habitants d'un an ou plus)
         mig = c["mig_total"]

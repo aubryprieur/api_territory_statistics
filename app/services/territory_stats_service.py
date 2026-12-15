@@ -37,8 +37,18 @@ def pct(part, total):
 
 
 def total(*values):
+    """Somme des valeurs connues (None ignorés) : réservée aux totaux de répartition, où chaque part est
+    calculée parmi les catégories publiées. Pour une somme qui définit un indicateur, utiliser strict_total."""
     values = [v for v in values if v is not None]
     return sum(values) if values else None
+
+
+def strict_total(*values):
+    """Somme stricte : None dès qu'une composante manque (secret statistique, donnée non publiée).
+    Une somme partielle, en numérateur ou dénominateur d'un taux, publierait un chiffre faux."""
+    if not values or any(v is None for v in values):
+        return None
+    return sum(values)
 
 
 class TerritoryStatsService:

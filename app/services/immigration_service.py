@@ -12,7 +12,7 @@ française (il peut être né en France). Taux calculés pour l'analyse des beso
 Un seul millésime (2023) : pas d'évolution.
 """
 from app.models import ImmigrationByTerritory
-from app.services.territory_stats_service import TerritoryStatsService, num, pct, total
+from app.services.territory_stats_service import TerritoryStatsService, num, pct, strict_total
 
 GROUPS = ("imm", "nonimm")
 ACTIVITY = ("employed", "unemployed", "retired", "students", "homemakers", "other_inactive")
@@ -32,18 +32,18 @@ class ImmigrationService(TerritoryStatsService):
         d["immigrant_rate"] = pct(d["imm"], pop)
         d["foreigner_rate"] = pct(d["foreign"], pop)
         d["immigrant_women_share"] = pct(d["imm_women"], d["imm"])
-        d["foreign_lt15_rate"] = pct(d["foreign_lt15"], total(d["foreign_lt15"], d["french_lt15"]))
-        d["immigrant_share_ge55"] = pct(d["imm_ge55"], total(d["imm_ge55"], d["nonimm_ge55"]))
+        d["foreign_lt15_rate"] = pct(d["foreign_lt15"], strict_total(d["foreign_lt15"], d["french_lt15"]))
+        d["immigrant_share_ge55"] = pct(d["imm_ge55"], strict_total(d["imm_ge55"], d["nonimm_ge55"]))
         for g in GROUPS:
             d[f"{g}_ge55_share"] = pct(d[f"{g}_ge55"], d[g])
             d[f"{g}_unemployment_rate"] = pct(d[f"{g}_unemployed_15p"],
-                                              total(d[f"{g}_employed_15p"], d[f"{g}_unemployed_15p"]))
+                                              strict_total(d[f"{g}_employed_15p"], d[f"{g}_unemployed_15p"]))
             d[f"{g}_employment_rate_25_54"] = pct(d[f"{g}_employed_25_54"], d[f"{g}_25_54"])
             d[f"{g}_women_employment_rate_25_54"] = pct(d[f"{g}_women_employed_25_54"], d[f"{g}_women_25_54"])
             d[f"{g}_women_homemakers_rate_25_54"] = pct(d[f"{g}_women_homemakers_25_54"], d[f"{g}_women_25_54"])
-            pcs = total(*[d[f"{g}_pcs{i}"] for i in "123456"])
-            d[f"{g}_workers_employees_share"] = pct(total(d[f"{g}_pcs5"], d[f"{g}_pcs6"]), pcs)
+            pcs = strict_total(*[d[f"{g}_pcs{i}"] for i in "123456"])
+            d[f"{g}_workers_employees_share"] = pct(strict_total(d[f"{g}_pcs5"], d[f"{g}_pcs6"]), pcs)
         for g in ("foreign", "french"):
             d[f"{g}_unemployment_rate"] = pct(d[f"{g}_unemployed_15p"],
-                                              total(d[f"{g}_employed_15p"], d[f"{g}_unemployed_15p"]))
+                                              strict_total(d[f"{g}_employed_15p"], d[f"{g}_unemployed_15p"]))
         return d

@@ -8,7 +8,7 @@ Scolarisation à 2 ans et à 3-5 ans : 2023 (tableaux détaillés, valeurs offic
 Diplômes : part de la population de 15 ans ou plus NON scolarisée, selon le diplôme le plus élevé.
 """
 from app.models import EducationByTerritory
-from app.services.territory_stats_service import TerritoryStatsService, num, pct, total
+from app.services.territory_stats_service import TerritoryStatsService, num, pct, strict_total
 
 AGES = ["2_5", "6_10", "11_14", "15_17", "18_24", "25_29", "30_plus"]
 AGE_LABELS = {"2_5": "2-5 ans", "6_10": "6-10 ans", "11_14": "11-14 ans", "15_17": "15-17 ans",
@@ -72,7 +72,7 @@ class EducationTrainingService(TerritoryStatsService):
         base = c["non_enrolled_15_plus"]
         for lvl in DIPLOMA_LEVELS:
             d[f"{lvl}_percentage"] = pct(c[lvl], base)
-        d["low_qualification"] = total(c["no_diploma"], c["bepc"])  # au plus le brevet
+        d["low_qualification"] = strict_total(c["no_diploma"], c["bepc"])  # au plus le brevet
         d["low_qualification_percentage"] = pct(d["low_qualification"], base)
         for s in ("men", "women"):
             d[f"no_diploma_percentage_{s}"] = pct(c[f"no_diploma_{s}"], c[f"non_enrolled_15_plus_{s}"])
