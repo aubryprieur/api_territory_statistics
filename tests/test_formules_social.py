@@ -247,3 +247,27 @@ def test_menages_zero_menage():
     d = men._year_data(HouseholdByTerritory(geo_level="COM", geo_code=CODE, year=2023, households=0.0,
                                             household_population=10.0))
     assert d["average_household_size"] is None and d["one_person_percentage"] is None
+
+
+# ------------------------------------------------- secret statistique : pas de somme partielle
+@pytest.mark.parametrize("secret, indicateurs", [
+    ("french_lt15", ["foreign_lt15_rate"]),                              # dénominateur étrangers + Français
+    ("nonimm_ge55", ["immigrant_share_ge55"]),
+    ("imm_employed_15p", ["imm_unemployment_rate"]),                     # actifs = occupés + chômeurs
+    ("french_employed_15p", ["french_unemployment_rate"]),
+    ("imm_pcs1", ["imm_workers_employees_share"]),                       # dénominateur des six PCS
+    ("imm_pcs6", ["imm_workers_employees_share"]),                       # numérateur employés + ouvriers
+])
+def test_immigration_composante_secrete_donne_indicateur_vide(secret, indicateurs):
+    valeurs = {k: float(v) for k, v in IMMIGRATION.items()} | {secret: None}
+    d = imm.year_data(ImmigrationByTerritory(geo_level="COM", geo_code=CODE, year=2023, **valeurs))
+    assert {i: d[i] for i in indicateurs} == dict.fromkeys(indicateurs)
+
+
+@pytest.mark.parametrize("secret, indicateur", [
+    ("c2s_paid", "c2s_rate"), ("insured_ge75", "c2s_free_ge60_rate"), ("c2s_free_men", "c2s_free_women_share"),
+])
+def test_c2s_composante_secrete_donne_indicateur_vide(secret, indicateur):
+    valeurs = {k: float(v) for k, v in ASSURES.items()} | {secret: None}
+    d = c2s.year_data(HealthInsuranceByTerritory(geo_level="COM", geo_code=CODE, year=2025, **valeurs))
+    assert d[indicateur] is None

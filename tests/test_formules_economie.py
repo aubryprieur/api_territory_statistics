@@ -253,3 +253,37 @@ def test_logement_social_indice_base_100(inserer):
     r = SocialHousingService().get("COM", CODE)
     assert r["base_year"] == 2021
     assert [r["social_housing_data"][y]["social_dwellings_index"] for y in (2021, 2025)] == [100.0, 125.0]
+
+
+# ------------------------------------------------- secret statistique : pas de somme partielle
+@pytest.mark.parametrize("secret, indicateur", [
+    ("posts_productive_public", "public_posts_share"), ("ets_size_1_9", "small_ets_share"),
+    ("posts_size_100p", "large_ets_posts_share"),
+])
+def test_tissu_economique_composante_secrete_donne_indicateur_vide(secret, indicateur):
+    ligne = ligne_flores()
+    setattr(ligne, secret, None)                               # ligne_flores convertit tout en float
+    d = EconomicFabricService().year_data(ligne)
+    assert d[indicateur] is None
+
+
+def test_moins_de_5_ans_incomplets_pas_de_taux_d_assistantes_maternelles(inserer):
+    inserer(ligne_flores(), population(2023, 2000, pyr_men_0_4=50.0, pyr_women_0_4=None))
+    d = EconomicFabricService().get("COM", CODE)["economic_fabric_data"][2023]
+    assert d.get("children_under_5") is None and d.get("childminder_employers_per_100_children") is None
+
+
+def test_demandeurs_d_emploi_sexe_secret_pas_de_part_des_femmes():
+    d = JobSeekersService().year_data(JobSeekersByTerritory(geo_level="COM", geo_code=CODE, year=2023, abc=235.0,
+                                                            abc_women=120.0, abc_men=None))
+    assert d["women_share"] is None                            # et non 100 % (120 / 120)
+
+
+@pytest.mark.parametrize("secret, indicateur", [
+    ("collective", "individual_share"), ("rooms_2", "small_share"), ("fin_pli", "intermediate_share"),
+])
+def test_logement_social_composante_secrete_donne_indicateur_vide(secret, indicateur):
+    valeurs = {k: float(v) for k, v in RPLS.items()} | {secret: None}
+    d = SocialHousingService().year_data(SocialHousingByTerritory(geo_level="COM", geo_code=CODE, year=2025,
+                                                                  **valeurs))
+    assert d[indicateur] is None

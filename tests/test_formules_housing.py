@@ -236,3 +236,11 @@ def test_secret_statistique_nan_devient_none():
     assert s["owners_percentage"] is None
     assert s["average_stay_owners"] is None   # dénominateur absent
     assert s["secondary_rate"] == 8.0         # le reste est intact
+
+
+@pytest.mark.parametrize("secret, indicateur", [
+    ("main_r2", "small_dwellings_percentage"), ("occ_over_moderate", "overcrowding_rate"),
+    ("occ_under_very_severe", "under_occupation_rate"), ("stay_ge30", "long_stay_percentage"),
+])
+def test_composante_secrete_donne_indicateur_vide(secret, indicateur):
+    assert svc.year_data(row(**{secret: None}))[indicateur] is None

@@ -127,3 +127,9 @@ def test_enfants_de_moins_de_3_ans_deduits_du_taux_de_couverture():
     assert ChildcareOfferService().year_data(ligne_accueil())["children_under3_estimate"] == 200
     assert ChildcareOfferService().year_data(ligne_accueil(rate_global=0.0))["children_under3_estimate"] is None
     assert ChildcareOfferService().year_data(ligne_accueil(source="cnaf_total"))["detailed"] is False
+
+
+def test_brevet_secret_pas_de_faible_qualification():
+    d = EducationTrainingService().year_data(EducationByTerritory(geo_level="COM", geo_code=CODE, year=2023,
+                                                                  **(EDUCATION | {"bepc": None})))
+    assert d["low_qualification"] is None and d["low_qualification_percentage"] is None
