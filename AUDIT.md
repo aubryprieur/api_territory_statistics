@@ -114,6 +114,23 @@ servis par l'API sont justes ? Audit en lecture seule ; aucune valeur de référ
   (une vacance qui double affichée −50 %). Les trois mêmes services renvoient désormais, dans `evolution`,
   `{"error": "Période inversée : …"}` (HTTP 200, style « Millésimes disponibles »). Test :
   `tests/test_periode_inversee.py`.
+- **Formules de tous les thèmes testées (PR #47, #58, #59, #65).** Chaque service a un fichier
+  `tests/test_formules_*.py` : valeurs attendues calculées à la main, dénominateurs distincts, contrôle mutant.
+  Aucune formule fausse dans le cas courant ; seuil de couverture porté de 53,9 à 64,5.
+- **Sommes partielles sous secret statistique — corrigé (PR #66).** `total()` ignore les valeurs absentes et
+  additionnait les seules composantes publiées : en numérateur ou dénominateur d'un taux, l'API publiait un chiffre
+  faux au lieu d'une valeur vide (rapport de dépendance 46,3 au lieu de vide, indice de jeunesse 555,6). Nouveau
+  `strict_total()` (vide dès qu'une composante manque) sur 33 appels de 9 services ; `total()` reste réservé aux
+  8 totaux de répartition (parts parmi les catégories publiées). Tests : `tests/test_secret_somme_partielle.py`
+  (par `/population-structure`) et 27 garde-fous par thème dans `tests/test_formules_*.py`.
+- **Fenêtre des créations d'entreprises — corrigé (PR #67).** Le résumé « 5 dernières années » prenait les
+  5 dernières années **ayant une ligne** ; l'import SIDE n'en crée pas pour une année sans création. Pour une
+  petite commune, la période remontait avant celle annoncée et la moyenne était fausse (6,7 au lieu de 2,0). La
+  fenêtre suit désormais le dernier millésime publié, une année sans ligne comptant pour 0. Test :
+  `tests/test_fenetre_creations_entreprises.py`. Reste ouvert : ces années n'apparaissent pas dans la série
+  annuelle `business_creations_data` (le tableau de bord n'affiche rien au lieu de 0).
+- **Choix de source figés par les tests, à valider.** Associations : une commune absente du RNA affiche
+  0 association active (et non vide). Santé (ALD) : la valeur publiée `<10` est importée comme 5.
 
 ### Principe : 4 couches
 | Couche | Ce qu'on vérifie | Base | CI |
