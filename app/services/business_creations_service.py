@@ -7,6 +7,7 @@ Créations d'entreprises (unités légales) localisées à la commune du siège,
   - moyenne annuelle sur les cinq dernières années, pour 1 000 habitants ;
   - sur ces cinq ans : part des entreprises individuelles, des créations avec salariés, et par grand secteur.
 """
+from sqlalchemy import func
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import SessionLocal
@@ -56,6 +57,16 @@ class BusinessCreationsService(TerritoryStatsService):
         finally:
             db.close()
 
+    def _last_year(self):
+        """Dernier millésime publié (toute la table) : une commune sans création n'a pas de ligne cette année-là."""
+        db = SessionLocal()
+        try:
+            return db.query(func.max(self.MODEL.year)).scalar()
+        except SQLAlchemyError:
+            return None
+        finally:
+            db.close()
+
     def get(self, level, code, start_year=None, end_year=None):
         result = super().get(level, code, start_year, end_year)
         if "error" in result:
@@ -68,8 +79,11 @@ class BusinessCreationsService(TerritoryStatsService):
             d["created_per_1000"] = per_1000(d.get("created"), pops.get(c))
             d["individual_share"] = pct(d.get("created_individual"), d.get("created"))
 
-        years = sorted(data)[-WINDOW:]
-        sums = {f: sum(data[y].get(f) or 0 for y in years) for f in FIELDS}
+        # Fenêtre = les WINDOW derniers millésimes publiés, pas les dernières années ayant une ligne : l'import SIDE
+        # ne crée pas de ligne pour une année sans création, qui compte donc pour 0.
+        last = end_year or self._last_year() or (max(data) if data else None)
+        years = list(range(last - WINDOW + 1, last + 1)) if last else []
+        sums = {f: sum(data.get(y, {}).get(f) or 0 for y in years) for f in FIELDS}
         latest_pop = pops.get(max(pops)) if pops else None
         avg = round(sums["created"] / len(years), 1) if years else None
         result["summary"] = {
