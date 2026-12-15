@@ -10,7 +10,7 @@ Indicateurs pour l'analyse des besoins sociaux :
   - conditions de vie : ménages sans voiture, stationnement, combustible de chauffage (fioul), âge du parc
 """
 from app.models import HousingByTerritory
-from app.services.territory_stats_service import TerritoryStatsService, num, pct, total
+from app.services.territory_stats_service import TerritoryStatsService, num, pct, strict_total, total
 
 TENURES = {"owners": "Propriétaires", "tenants_private": "Locataires du parc privé",
            "tenants_social": "Locataires HLM", "tenants_furnished": "Locataires d'un meublé ou d'une chambre d'hôtel",
@@ -84,23 +84,23 @@ class HousingService(TerritoryStatsService):
         # --- Taille et peuplement
         for k in ROOMS:
             d[f"rooms_{k}_percentage"] = pct(c[f"main_{k}"], main)
-        d["small_dwellings_percentage"] = pct(total(c["main_r1"], c["main_r2"]), main)  # 1-2 pièces
+        d["small_dwellings_percentage"] = pct(strict_total(c["main_r1"], c["main_r2"]), main)  # 1-2 pièces
         d["average_rooms"] = _ratio(c["main_rooms"], main, 1)
         d["persons_per_dwelling"] = _ratio(c["pop_main"], main)
         d["persons_per_dwelling_social"] = _ratio(c["pop_tenants_social"], c["main_tenants_social"])
         occ = c["occ_total"]
         for k in OCCUPANCY:
             d[f"occ_{k}_percentage"] = pct(c[f"occ_{k}"], occ)
-        d["overcrowding_rate"] = pct(total(c["occ_over_severe"], c["occ_over_moderate"]), occ)
+        d["overcrowding_rate"] = pct(strict_total(c["occ_over_severe"], c["occ_over_moderate"]), occ)
         d["severe_overcrowding_rate"] = pct(c["occ_over_severe"], occ)
         d["under_occupation_rate"] = pct(
-            total(c["occ_under_moderate"], c["occ_under_severe"], c["occ_under_very_severe"]), occ)
+            strict_total(c["occ_under_moderate"], c["occ_under_severe"], c["occ_under_very_severe"]), occ)
 
         # --- Ancienneté d'emménagement (% des ménages)
         for k in STAYS:
             d[f"stay_{k}_percentage"] = pct(c[f"stay_{k}"], main)
         d["recent_movers_percentage"] = d["stay_lt2_percentage"]
-        d["long_stay_percentage"] = pct(total(c["stay_10_19"], c["stay_20_29"], c["stay_ge30"]), main)  # 10 ans ou +
+        d["long_stay_percentage"] = pct(strict_total(c["stay_10_19"], c["stay_20_29"], c["stay_ge30"]), main)  # 10 ans ou +
         d["average_stay"] = _ratio(c["stay_years"], main, 1)
         d["average_stay_owners"] = _ratio(c["stay_years_owners"], c["main_owners"], 1)
         d["average_stay_tenants"] = _ratio(c["stay_years_tenants"], c["main_tenants"], 1)

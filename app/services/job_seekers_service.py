@@ -15,7 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import SessionLocal
 from app.models import EmploymentByTerritory, JobSeekersByTerritory
-from app.services.territory_stats_service import TerritoryStatsService, num, pct, total
+from app.services.territory_stats_service import TerritoryStatsService, num, pct, strict_total, total
 
 FIELDS = ["abc", "abc_women", "abc_men", "abc_lt25", "abc_25_49", "abc_ge50"]
 SOURCE = ("Dares, France Travail — demandeurs d'emploi inscrits en fin de mois, catégories A, B, C, "
@@ -32,7 +32,7 @@ class JobSeekersService(TerritoryStatsService):
     def year_data(self, row):
         c = {f: num(getattr(row, f)) for f in FIELDS}
         d = dict(c)
-        sexes = total(c["abc_women"], c["abc_men"])
+        sexes = strict_total(c["abc_women"], c["abc_men"])
         ages = total(c["abc_lt25"], c["abc_25_49"], c["abc_ge50"])
         d["women_share"] = pct(c["abc_women"], sexes)
         d["lt25_share"] = pct(c["abc_lt25"], ages)

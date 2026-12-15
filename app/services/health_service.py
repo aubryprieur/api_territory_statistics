@@ -12,7 +12,7 @@ Santé — trois services sur les tables de scripts/import_health_by_territory.p
                               protégées par département ; France entière : prévalence nationale.
 """
 from app.models import AldByTerritory, HealthInsuranceByTerritory, HealthProfessionalsByTerritory
-from app.services.territory_stats_service import TerritoryStatsService, num, pct, total
+from app.services.territory_stats_service import TerritoryStatsService, num, pct, strict_total
 
 PROFESSIONS = {
     "gp": "Médecins généralistes", "nurse": "Infirmiers", "physio": "Masseurs-kinésithérapeutes",
@@ -61,13 +61,13 @@ class HealthInsuranceService(TerritoryStatsService):
         d = dict(c)
         d["c2s_free_rate"] = pct(c["c2s_free"], c["insured"])            # C2S sans participation (ex-CMU-C)
         d["c2s_paid_rate"] = pct(c["c2s_paid"], c["insured"])            # C2S avec participation (ex-ACS)
-        d["c2s_rate"] = pct(total(c["c2s_free"], c["c2s_paid"]), c["insured"])
+        d["c2s_rate"] = pct(strict_total(c["c2s_free"], c["c2s_paid"]), c["insured"])
         d["c2s_free_lt18_rate"] = pct(c["c2s_free_lt18"], c["insured_lt18"])
         d["c2s_free_18_24_rate"] = pct(c["c2s_free_18_24"], c["insured_18_24"])
         d["c2s_free_25_49_rate"] = pct(c["c2s_free_25_49"], c["insured_25_49"])
         d["c2s_free_50_59_rate"] = pct(c["c2s_free_50_59"], c["insured_50_59"])
-        d["c2s_free_ge60_rate"] = pct(c["c2s_free_ge60"], total(c["insured_60_74"], c["insured_ge75"]))
-        d["c2s_free_women_share"] = pct(c["c2s_free_women"], total(c["c2s_free_women"], c["c2s_free_men"]))
+        d["c2s_free_ge60_rate"] = pct(c["c2s_free_ge60"], strict_total(c["insured_60_74"], c["insured_ge75"]))
+        d["c2s_free_women_share"] = pct(c["c2s_free_women"], strict_total(c["c2s_free_women"], c["c2s_free_men"]))
         return d
 
     def default_period(self, years):

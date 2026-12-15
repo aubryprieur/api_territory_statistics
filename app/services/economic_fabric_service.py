@@ -13,7 +13,7 @@ Taux calculés :
 """
 from app.database import SessionLocal
 from app.models import EconomicFabricByTerritory, PopulationByTerritory
-from app.services.territory_stats_service import TerritoryStatsService, num, pct, total
+from app.services.territory_stats_service import TerritoryStatsService, num, pct, strict_total
 
 SECTORS = {
     "agriculture": "Agriculture",
@@ -43,7 +43,7 @@ class EconomicFabricService(TerritoryStatsService):
             row = (db.query(PopulationByTerritory)
                    .filter(PopulationByTerritory.geo_level == level, PopulationByTerritory.geo_code == str(code),
                            PopulationByTerritory.year == DENOMINATOR_YEAR).first())
-            return total(num(row.pyr_men_0_4), num(row.pyr_women_0_4)) if row else None
+            return strict_total(num(row.pyr_men_0_4), num(row.pyr_women_0_4)) if row else None
         except Exception:
             return None
         finally:
@@ -59,9 +59,9 @@ class EconomicFabricService(TerritoryStatsService):
                         if d["posts_market_services"] is not None and d["posts_trade"] is not None else None)
         d["posts_other_market_share"] = pct(other_market, posts)  # transports et services marchands hors commerce
         d["presential_posts_share"] = pct(d["posts_presential"], posts)
-        d["public_posts_share"] = pct(total(d["posts_presential_public"], d["posts_productive_public"]), posts)
-        d["small_ets_share"] = pct(total(d["ets_size_0"], d["ets_size_1_9"]), ets)
-        d["large_ets_posts_share"] = pct(total(d["posts_size_50_99"], d["posts_size_100p"]), posts)
+        d["public_posts_share"] = pct(strict_total(d["posts_presential_public"], d["posts_productive_public"]), posts)
+        d["small_ets_share"] = pct(strict_total(d["ets_size_0"], d["ets_size_1_9"]), ets)
+        d["large_ets_posts_share"] = pct(strict_total(d["posts_size_50_99"], d["posts_size_100p"]), posts)
         d["posts_per_ets"] = round(posts / ets, 1) if posts is not None and ets else None
         for size in ("0", "1_9", "10_19", "20_49", "50p"):
             d[f"ets_size_{size}_share"] = pct(d[f"ets_size_{size}"], ets)

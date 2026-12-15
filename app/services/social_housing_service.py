@@ -9,7 +9,7 @@ table social_housing_by_territory (scripts/import_social_housing_by_territory.py
     sorties du parc (ventes, démolitions)
 """
 from app.models import SocialHousingByTerritory
-from app.services.territory_stats_service import TerritoryStatsService, num, pct, total
+from app.services.territory_stats_service import TerritoryStatsService, num, pct, strict_total, total
 
 FIELDS = ['social_dwellings', 'new_dwellings', 'vacancy_rate', 'vacancy_3m_rate', 'mobility_rate', 'avg_rent_m2',
           'rented', 'vacant', 'offered', 'density', 'in_qpv', 'individual', 'collective', 'rooms_1', 'rooms_2',
@@ -36,11 +36,11 @@ class SocialHousingService(TerritoryStatsService):
         rooms = total(c["rooms_1"], c["rooms_2"], c["rooms_3"], c["rooms_4"], c["rooms_5p"])
         fin = total(c["fin_plai"], c["fin_plus_after_77"], c["fin_plus_before_77"], c["fin_pls"], c["fin_pli"])
         d["qpv_share"] = pct(c["in_qpv"], ls)
-        d["individual_share"] = pct(c["individual"], total(c["individual"], c["collective"]))
-        d["small_share"] = pct(total(c["rooms_1"], c["rooms_2"]), rooms)          # T1-T2
+        d["individual_share"] = pct(c["individual"], strict_total(c["individual"], c["collective"]))
+        d["small_share"] = pct(strict_total(c["rooms_1"], c["rooms_2"]), rooms)          # T1-T2
         d["large_share"] = pct(c["rooms_5p"], rooms)                               # T5 ou plus
         d["plai_share"] = pct(c["fin_plai"], fin)                                  # très social
-        d["intermediate_share"] = pct(total(c["fin_pls"], c["fin_pli"]), fin)      # PLS, PLI
+        d["intermediate_share"] = pct(strict_total(c["fin_pls"], c["fin_pli"]), fin)      # PLS, PLI
         d["recent_share"] = pct(c["age_lt10"], ls)                                 # moins de 10 ans
         d["old_share"] = pct(c["age_ge60"], ls)                                    # 60 ans ou plus
         d["dpe_fg_share"] = pct(c["dpe_fg"], c["dpe_done"])                        # étiquette énergie F ou G

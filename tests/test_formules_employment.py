@@ -260,3 +260,13 @@ def test_secret_statistique_nan_devient_none():
 def test_ligne_vide_ne_plante_pas():
     d = svc.year_data(EmploymentByTerritory(geo_level="COM", geo_code="99001", year=2023))
     assert d["activity_rate_15_64"] is None and d["employment_gap_women_men"] is None
+
+
+@pytest.mark.parametrize("secret, indicateur", [
+    ("active_bepc", "unemployment_rate_low_qualified"), ("unemployed_no_diploma", "unemployment_rate_low_qualified"),
+    ("active_bac5_plus", "unemployment_rate_higher_education"),
+    ("unemployed_bac3_4", "unemployment_rate_higher_education"),
+    ("work_abroad_overseas", "work_outside_commune_percentage"),
+])
+def test_composante_secrete_donne_indicateur_vide(secret, indicateur):
+    assert svc.year_data(row(**{secret: None}))[indicateur] is None
