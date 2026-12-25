@@ -17,6 +17,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions : [
 
 ## [Non publié]
 
+### Ajouté
+- Accueil du jeune enfant (Cnaf) : millésime 2024 (`/childcare-offer/*`), après import des données. L'évolution par
+  défaut compare désormais 2019 et 2024 (au lieu de 2018 et 2023). Pierrefitte-sur-Seine (93059) n'est plus publiée
+  en 2024 : ses places sont comptées dans Saint-Denis (93066).
+- `import_childcare_by_territory.py` : option `--annees`, contrôles bloquants avant et après écriture.
+
+### Corrigé
+- `import_childcare_by_territory.py` : lignes sans code région (2018-2022), code EPCI mal saisi (2018) et codes
+  techniques « 01XXX » (2020, 2021) écartés ; `DATABASE_URL` doit être passée explicitement.
+
 ## [1.0.2] - 2026-12-01
 
 Correctif : aucun changement de contrat de l'API (tests, CI et documentation uniquement).

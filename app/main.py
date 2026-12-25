@@ -1203,7 +1203,7 @@ async def get_region_population_structure(request: Request, reg: str, start_year
 async def get_france_population_structure(request: Request, start_year: int = None, end_year: int = None):
     return population_structure_service.france(start_year, end_year)
 
-CHILDCARE_OFFER_DESCRIPTION = """Accueil du jeune enfant (Cnaf, data.caf.fr — années 2017 à 2023) :
+CHILDCARE_OFFER_DESCRIPTION = """Accueil du jeune enfant (Cnaf, data.caf.fr — années 2017 à 2024) :
 - nombre de places par mode d'accueil : accueil collectif (EAJE, PSU et hors PSU), préscolarisation,
   assistantes maternelles, garde à domicile ; répartition de l'offre
 - taux de couverture (places pour 100 enfants de moins de 3 ans) par mode et global
