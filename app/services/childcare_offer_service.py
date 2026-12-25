@@ -1,5 +1,5 @@
 """
-Accueil du jeune enfant — Cnaf (data.caf.fr), table childcare_by_territory. Années 2017 à 2023.
+Accueil du jeune enfant — Cnaf (data.caf.fr), table childcare_by_territory. Années 2017 à 2024.
 
 Pour chaque territoire (communes publiées par la Cnaf, EPCI, départements, régions, France entière hors
 Mayotte) : nombre de places et taux de couverture (places pour 100 enfants de moins de 3 ans) par mode :

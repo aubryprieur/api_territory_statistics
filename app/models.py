@@ -1126,7 +1126,7 @@ class ChildcareByTerritory(Base):
 
     geo_level = Column(String(10), primary_key=True)   # COM, ARM, EPCI, DEP, REG, FRANCE
     geo_code = Column(String(10), primary_key=True)    # FRANCE : 'FE' (France entière hors Mayotte)
-    year = Column(Integer, primary_key=True)           # 2017 à 2023
+    year = Column(Integer, primary_key=True)           # 2017 à 2024
     places_eaje_psu = Column(Float)
     places_eaje_hors_psu = Column(Float)
     places_eaje = Column(Float)
